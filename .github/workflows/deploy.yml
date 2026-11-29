@@ -1,9 +1,12 @@
 name: Deploy to Cloudflare Workers
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Type DEPLOY to approve this production deployment"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -14,7 +17,9 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    environment: production
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.WIFI_BUILD_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: "03295d1fe8b8e4fef8ce9c2cb32a2534"
@@ -26,6 +31,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Require explicit production approval
+        env:
+          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+        shell: bash
+        run: |
+          if [ "$CONFIRM_PRODUCTION" != "DEPLOY" ]; then
+            echo "::error::Type DEPLOY in the workflow input to authorize production deployment."
+            exit 1
+          fi
 
       - name: Verify Cloudflare credentials
         shell: bash
