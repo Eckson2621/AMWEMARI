@@ -50,6 +50,16 @@ for (let iteration = 1; iteration <= 10; iteration += 1) {
     await expect(page.locator('#amwGuideOverlay')).toBeHidden({ timeout: 30000 });
     await expect(page.locator('#authForm')).toBeHidden({ timeout: 30000 });
     await expect(page.locator('#dashboard')).toBeVisible({ timeout: 30000 });
-    expect(pageErrors, 'Uncaught browser JavaScript errors during sign-in/refresh').toEqual([]);
+
+    // Explicitly verify local logout and that a refresh cannot restore the old session.
+    const logoutButton = page.locator('button[onclick="signOut()"]:visible').first();
+    await expect(logoutButton).toBeVisible();
+    await logoutButton.click();
+    await expect(page.locator('#authForm')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('#dashboard')).toBeHidden({ timeout: 30000 });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#authForm')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('#dashboard')).toBeHidden({ timeout: 30000 });
+    expect(pageErrors, 'Uncaught browser JavaScript errors during sign-in/refresh/logout').toEqual([]);
   });
 }
