@@ -4,8 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches:
-      - feature/center-activity-20261129
+    branches: [main, feature/center-activity-20261129]
 
 permissions:
   contents: read
