@@ -299,28 +299,53 @@ async function getQueuedQuantity(productId){const q=await window.localAll('pendi
 async function renderPendingSales(){const q=(await window.localAll('pending_sales')).filter(s=>s.store_id===store?.id&&s.seller_id===user?.id);const el=$('pendingSales'),label=$('pendingSalesText'),retry=$('retryPendingSalesBtn');if(!el)return;(label||el).textContent='Mauzo yanayosubiri kusawazishwa: '+q.length+(q.length?' · Jumla '+money(q.reduce((a,s)=>a+Number(s.total),0)):'');if(retry)retry.classList.toggle('hidden',q.length===0);el.classList.toggle('success',q.length===0);el.classList.toggle('error',q.length>0)}
 let pendingSalesSyncPromise=null;
 async function syncPendingSales(){
- if(!navigator.onLine||!store||!user)return;
  if(pendingSalesSyncPromise)return pendingSalesSyncPromise;
+ if(!navigator.onLine){message('appMsg','Huna intaneti. Washa data/Wi-Fi kisha jaribu tena; mauzo yote yamebaki salama kwenye simu.',true);return}
+ if(!store||!user){message('appMsg','Ingia kwenye akaunti na fungua biashara husika kabla ya kusawazisha mauzo.',true);return}
  pendingSalesSyncPromise=(async()=>{
   const allQueued=(await window.localAll('pending_sales')).filter(s=>s.store_id===store.id);
   const legacy=allQueued.filter(s=>!s.seller_id);
-  if(legacy.length)message('appMsg',legacy.length+' mauzo ya zamani ya offline hayana utambulisho wa muuzaji; yameachwa bila kusawazishwa ili yasihusishwe na akaunti isiyo sahihi.',true);
+  if(legacy.length)message('appMsg',legacy.length+' mauzo ya zamani hayana utambulisho wa muuzaji; yameachwa salama bila kutumwa.',true);
   const q=allQueued.filter(s=>s.seller_id===user.id).sort((a,b)=>new Date(a.created_at||a.sold_at||0).getTime()-new Date(b.created_at||b.sold_at||0).getTime());
+  if(!q.length){await renderPendingSales();message('appMsg','Hakuna mauzo yanayosubiri kwa akaunti hii. Fungua akaunti iliyorekodi mauzo hayo kwenye simu hii.',false);return}
   let synced=0;
   for(const sale of q){
+   if(!sale.request_id||!Array.isArray(sale.items)||!sale.items.length){message('appMsg','Mauzo moja yana taarifa pungufu (request ID/bidhaa). Yameachwa salama; wasiliana na msimamizi kabla ya kuyafuta.',true);break}
    const soldAt=sale.sold_at||sale.created_at||new Date().toISOString();
    const syncNotes='AMWEMARI_META|'+(sale.entry_mode==='day_end'?'day_end':'live')+'|'+soldAt+'|'+(sale.notes||'');
-   let syncError=null;try{const result=await db.rpc('create_sale',{p_store_id:sale.store_id,p_items:sale.items,p_customer_id:sale.customer_id||null,p_amount_paid:sale.amount_paid,p_payment_method:sale.payment_method,p_discount:0,p_tax:0,p_notes:syncNotes,p_request_id:sale.request_id});syncError=result.error||null}catch(error){syncError=error}
-   if(syncError){const detail=syncError.message||String(syncError)||'Hitilafu isiyojulikana';console.warn('AMWEMARI sale sync paused:',detail);message('appMsg','Mauzo ya TSh '+money(sale.total)+' bado yanasubiri. Hayajafutwa. Sababu: '+detail,true);break}
+   let result;
+   try{
+    result=await db.rpc('create_sale',{p_store_id:sale.store_id,p_items:sale.items,p_customer_id:sale.customer_id||null,p_amount_paid:sale.amount_paid,p_payment_method:sale.payment_method,p_discount:0,p_tax:0,p_notes:syncNotes,p_request_id:sale.request_id});
+   }catch(error){result={error}}
+   if(result?.error){const detail=result.error.message||String(result.error)||'Hitilafu isiyojulikana';console.warn('AMWEMARI sale sync paused:',detail);message('appMsg','Mauzo ya TSh '+money(sale.total)+' bado yanasubiri. Hayajafutwa. Sababu: '+detail,true);break}
+   const receipt=Array.isArray(result?.data)?result.data[0]:result?.data;
+   if(!receipt?.sale_id){message('appMsg','Seva haijathibitisha risiti ya mauzo haya. Rekodi imeachwa kwenye simu; jaribu tena baada ya muda.',true);break}
+   // create_sale is idempotent by request_id: retrying after a lost response returns the
+   // original sale instead of deducting stock or recording cash twice.
    await localDelete('pending_sales',sale.request_id);
    synced++;
   }
   await renderPendingSales();
-  if(synced>0&&navigator.onLine)await refreshAll();
+  if(synced>0&&navigator.onLine){
+   try{await refreshAll()}catch(error){console.warn('AMWEMARI synced sales refresh:',error)}
+   message('appMsg',synced+' kati ya '+q.length+' mauzo yamesawazishwa na kuthibitishwa kwenye mfumo. Jumla iliyotumwa: '+money(q.slice(0,synced).reduce((sum,s)=>sum+Number(s.total||0),0))+'.',false);
+  }
  })();
- try{return await pendingSalesSyncPromise}catch(error){console.error('AMWEMARI pending sale sync failed:',error);message('appMsg','Mauzo yanayosubiri hayajafutwa. Jaribu tena ukiwa na intaneti: '+(error?.message||'Hitilafu ya muunganisho.'),true);await renderPendingSales()}finally{pendingSalesSyncPromise=null}
+ try{return await pendingSalesSyncPromise}catch(error){console.error('AMWEMARI pending sale sync failed:',error);message('appMsg','Imeshindikana kusoma au kusawazisha foleni. Mauzo hayajafutwa: '+(error?.message||'Hitilafu ya hifadhi/mtandao.'),true);try{await renderPendingSales()}catch(renderError){console.error(renderError)}}finally{pendingSalesSyncPromise=null}
 }
-$('retryPendingSalesBtn')?.addEventListener('click',()=>{const button=$('retryPendingSalesBtn');if(button){button.disabled=true;button.textContent='Inajaribu...'}syncPendingSales().finally(()=>{if(button){button.disabled=false;button.textContent='Jaribu kusawazisha tena'}})});
+const retrySalesButton=$('retryPendingSalesBtn');
+if(retrySalesButton&&!retrySalesButton.dataset.amwBound){
+ retrySalesButton.dataset.amwBound='1';
+ retrySalesButton.type='button';
+ retrySalesButton.addEventListener('click',async event=>{
+  event.preventDefault();
+  if(retrySalesButton.disabled)return;
+  retrySalesButton.disabled=true;
+  retrySalesButton.textContent='Inasawazisha...';
+  try{await syncPendingSales()}catch(error){console.error(error);message('appMsg','Kuna hitilafu ya kusawazisha. Mauzo hayajafutwa: '+(error?.message||'Jaribu tena.'),true)}
+  finally{retrySalesButton.disabled=false;retrySalesButton.textContent='Jaribu kusawazisha tena';await renderPendingSales().catch(console.error)}
+ });
+}
 
 function updateConnectionStatus(){const el=document.getElementById('connectionStatus');if(!el)return;const online=navigator.onLine;el.textContent=online?'Uko mtandaoni — data zinasawazishwa Supabase.':'Huna intaneti — mauzo mapya yanaweza kuhifadhiwa kwenye simu na kusawazishwa baadaye.';el.classList.toggle('error',!online);el.classList.toggle('success',online)}
 window.addEventListener('online',()=>{updateConnectionStatus();syncPendingProducts().then(()=>syncPendingSales()).catch(console.error)});window.addEventListener('offline',updateConnectionStatus);updateConnectionStatus();
