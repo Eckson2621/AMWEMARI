@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
+// Regression coverage for local auth cleanup and transactional finance safeguards.
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("AMWEMARI logout stops refresh and clears local and backup sessions", () => {
