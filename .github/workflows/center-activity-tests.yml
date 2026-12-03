@@ -18,4 +18,4 @@ jobs:
         with:
           node-version: "22"
       - name: Verify Center activity integration
-        run: node --test scripts/center-activity.test.mjs
+        run: node --test scripts/center-activity.test.mjs scripts/auth-finance-smoke.test.mjs
