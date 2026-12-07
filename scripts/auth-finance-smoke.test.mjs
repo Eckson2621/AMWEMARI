@@ -31,3 +31,13 @@ test("stock purchases require server confirmation before showing success", () =>
 test("missing translation helper cannot crash AMWEMARI workspace boot", () => {
   assert.ok(html.includes("window.translateStatic?.()"));
 });
+
+test("new stores require a current Super Admin-approved trial in UI and database RLS", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261207090000_require_valid_trial_before_store_creation.sql", import.meta.url), "utf8");
+  assert.ok(html.includes("const trialActive=accountAccess?.access_status==='trial'"), "store form must verify active trial before insert");
+  assert.ok(html.includes("Akaunti hii bado haijapewa majaribio yanayotumika"), "users without approval must see a clear gate");
+  assert.ok(migration.includes("private.has_valid_amwemari_trial()"), "database helper must be used by RLS");
+  assert.ok(migration.includes("a.status = 'trial'"), "database must require trial status");
+  assert.ok(migration.includes("a.trial_ends_at > now()"), "database must reject expired trials");
+  assert.ok(migration.includes("create policy stores_insert_owner"), "store insert policy must be replaced");
+});
