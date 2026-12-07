@@ -953,12 +953,17 @@ async function restorePendingAccount(userId){
  catch(e){message('adminPanelMessage',e?.context?.json?.error||e.message||'Hitilafu.',true)}
 }
 async function approveStoreSubscription(storeId,storeName){
- if(!isSuperAdmin)return;
- if(!confirm('Umepokea TSh 5,000 kutoka kwa '+storeName+'?\n\nBonyeza OK tu baada ya kuthibitisha umepokea pesa.'))return;
+ if(!isSuperAdmin||!storeId)return;
+ const raw=prompt('Mteja amelipa miezi mingapi? Ada ni TSh 5,000 kwa mwezi. Weka miezi 1 hadi 24:','1');
+ if(raw===null)return;
+ const months=Number(raw);
+ if(!Number.isInteger(months)||months<1||months>24){message('adminPanelMessage','Weka idadi kamili ya miezi kati ya 1 na 24.',true);return;}
+ const amount=5000*months;
+ if(!confirm('Umepokea TSh '+amount.toLocaleString('en-TZ')+' kutoka kwa '+(storeName||'mmiliki wa akaunti')+' kwa miezi '+months+'?\\n\\nBonyeza OK tu baada ya kuthibitisha kiasi ulichopokea.'))return;
  try{
-  const {data,error}=await db.functions.invoke('amwemari-admin-subscriptions',{body:{action:'approve',store_id:storeId,note:'Malipo ya mwezi TSh 5,000 yamethibitishwa na Super Admin'}});
+  const {data,error}=await db.functions.invoke('amwemari-admin-subscriptions',{body:{action:'approve',store_id:storeId,subscription_months:months,note:'Malipo ya TSh '+amount+' yamethibitishwa na Super Admin kwa miezi '+months}});
   if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Imeshindikana kuruhusu akaunti.');
-  message('adminPanelMessage','Akaunti imewezeshwa kwa mwezi mmoja.');await loadAdminPanel();
+  message('adminPanelMessage','Akaunti imewezeshwa kwa miezi '+months+'. Mwisho: '+new Date(data.activated?.ends_at||Date.now()).toLocaleDateString('sw-TZ')+'.');await loadAdminPanel();
  }catch(e){message('adminPanelMessage',e?.context?.json?.error||e.message||'Hitilafu ya kuruhusu akaunti.',true)}
 }
 async function loadSubscription(){
