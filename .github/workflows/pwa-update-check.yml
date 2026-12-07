@@ -3,6 +3,7 @@ name: PWA update flow checks
 on:
   push:
     branches:
+      - main
       - feature/manual-user-approved-updates-20261127
   pull_request:
     branches:
