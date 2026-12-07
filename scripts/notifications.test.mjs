@@ -38,7 +38,7 @@ test("no Notification constructor is used in the page or Service Worker", () => 
   assert.doesNotMatch(html, /\bnew\s+(?:window\.)?Notification\s*\(/);
   assert.doesNotMatch(sw, /\bnew\s+(?:self\.)?Notification\s*\(/);
   assert.match(html, /await registration\.showNotification\(/);
-  assert.match(sw, /amwemari-shell-v89/);
+  assert.match(sw, /amwemari-shell-v90/);
 });
 
 test("the enable button verifies the Service Worker and sends a test notification before claiming success", () => {
@@ -89,6 +89,24 @@ test("Supabase SDK is same-origin cached and network status paints before app in
   const sdkTag = html.indexOf('<script src="/supabase.js"></script>');
   assert.ok(status >= 0 && early > status && statusScriptEnd > early && sdkTag > statusScriptEnd && mainDb > sdkTag,
     "connection status must paint before the blocking Supabase SDK is loaded and before client initialization");
-  assert.ok(sw.includes('amwemari-shell-v89'));
+  assert.ok(sw.includes('amwemari-shell-v90'));
   assert.ok(sw.includes('"/supabase.js"'));
+});
+
+
+test("Super Admin can manually check for PWA updates without bypassing approval", () => {
+  assert.ok(html.includes("data-amw-check-update"));
+  assert.ok(html.includes("window.amwemariCheckForUpdate"));
+  assert.ok(html.includes("Kubali na Update"));
+});
+
+test("Service Worker keeps the pinned and newest shell while pruning stale caches", () => {
+  const start = sw.indexOf('self.addEventListener("activate"');
+  const end = sw.indexOf('self.addEventListener("fetch"', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const activate = sw.slice(start, end);
+  assert.ok(activate.includes("const shellCaches=keys.filter"));
+  assert.ok(activate.includes("const keep=new Set"));
+  assert.ok(activate.includes("caches.delete(key)"));
 });
