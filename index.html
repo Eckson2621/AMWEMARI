@@ -451,25 +451,33 @@ async function reportEamActivity(eventType,accessToken){
 let user=null,store=null,isSuperAdmin=false,accountAccess=null,products=[],sales=[],expenses=[],movements=[],cart=[],staffDirectory=[],mode='login',pendingEditProductId=null;
 let amwAdminNotificationTimer=null;
 const AMW_ADMIN_PENDING_KEY='amwemari_admin_pending_approval_ids_v1';
+async function showAmwAdminNotification(title,options){
+ try{
+  if(!('serviceWorker' in navigator))return false;
+  const registration=await navigator.serviceWorker.getRegistration('/')||await navigator.serviceWorker.ready;
+  if(!registration||typeof registration.showNotification!=='function')return false;
+  await registration.showNotification(title,options);
+  return true;
+ }catch(error){console.warn('AMWEMARI admin notification unavailable:',error);return false}
+}
 function updateAmwAdminNotifications(rows){
  const pending=(rows||[]).filter(r=>r.access_status==='pending');
  const ids=pending.map(r=>String(r.owner_id||r.id)).filter(Boolean);
  const count=$('amwPendingCount');if(count)count.textContent=String(pending.length);
  const status=$('amwAdminNotificationStatus');
- if(status&&('Notification' in window))status.textContent=Notification.permission==='granted'?'Arifa zimewashwa. Acha AMWEMARI/PWA wazi ili ipokee taarifa mpya.':Notification.permission==='denied'?'Arifa zimezuiwa. Ruhusu notifications kwenye mipangilio ya browser.':'Bonyeza kitufe kuruhusu arifa kwenye simu.';
+ if(status&&('Notification' in window))status.textContent=Notification.permission==='granted'?'Arifa zimewashwa kupitia Service Worker.':Notification.permission==='denied'?'Arifa zimezuiwa. Ruhusu notifications kwenye mipangilio ya browser.':'Bonyeza kitufe kuruhusu arifa kwenye simu.';
  let previous=null;try{const raw=localStorage.getItem(AMW_ADMIN_PENDING_KEY);if(raw!==null)previous=JSON.parse(raw)}catch{previous=[]}
- if(previous===null){localStorage.setItem(AMW_ADMIN_PENDING_KEY,JSON.stringify(ids));return}
+ if(previous===null){try{localStorage.setItem(AMW_ADMIN_PENDING_KEY,JSON.stringify(ids))}catch{}return}
  const old=new Set(Array.isArray(previous)?previous:[]);
  const fresh=pending.filter(r=>!old.has(String(r.owner_id||r.id)));
  if(fresh.length&&'Notification' in window&&Notification.permission==='granted'){
   fresh.forEach(r=>{
    const title=r.owner_name||r.name||'Mteja mpya';
    const detail=[r.name,r.owner_email,r.phone].filter(Boolean).join(' · ');
-   const n=new Notification('AMWEMARI: Usajili mpya unasubiri idhini',{body:title+(detail?' — '+detail:''),tag:'amwemari-pending-'+(r.owner_id||r.id)});
-   n.onclick=()=>{window.focus();n.close()};
+   void showAmwAdminNotification('AMWEMARI: Usajili mpya unasubiri idhini',{body:title+(detail?' — '+detail:''),tag:'amwemari-pending-'+(r.owner_id||r.id),data:{url:'/'}});
   });
  }
- localStorage.setItem(AMW_ADMIN_PENDING_KEY,JSON.stringify([...new Set([...(Array.isArray(previous)?previous:[]),...ids])]));
+ try{localStorage.setItem(AMW_ADMIN_PENDING_KEY,JSON.stringify([...new Set([...(Array.isArray(previous)?previous:[]),...ids])]))}catch(error){console.warn('AMWEMARI notification state could not be saved:',error)}
 }
 async function enableAmwAdminNotifications(){
  const status=$('amwAdminNotificationStatus'),button=$('enableAmwAdminNotifications');
