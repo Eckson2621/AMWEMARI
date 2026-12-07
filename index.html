@@ -870,26 +870,36 @@ async function loadAdminPanel(){
   updateAmwAdminNotifications(rows);
   startAmwAdminNotificationPolling();
   renderAdminAnalytics(rows,pending);
-  const normal=rows.filter(r=>r.owner_id&&!pendingIds.has(r.owner_id));
-  msg.textContent='Akaunti zilizosajiliwa: '+rows.length+' · Delete Pending: '+pending.length;
+  // Keep every registered account visible, including users who have not created a store
+  // and accounts already placed in the 90-day deletion queue.
+  const normal=rows.filter(r=>r.owner_id);
+  msg.textContent='Akaunti zote: '+rows.length+' · Biashara zilizosajiliwa: '+rows.filter(r=>r.id).length+' · Delete Pending: '+pending.length;
   box.innerHTML=normal.length?'<table><thead><tr><th>Biashara / mmiliki</th><th>Usajili</th><th>Hali / majaribio</th><th>Malipo ya mwisho</th><th>Hatua</th></tr></thead><tbody>'+normal.map(r=>{
    const sub=r.subscription||{},end=sub.ends_at?new Date(sub.ends_at):null,active=sub.status==='active'&&(!end||end>new Date());
    const paid=r.latest_payment?.status==='successful';
    const trial=r.access_status==='trial'&&r.trial_ends_at&&new Date(r.trial_ends_at)>new Date();
-   const state=trial?'MAJARIBIO':(paid&&active?'IMELIPIWA':(r.access_status==='expired'?'MAJARIBIO YAMEISHA':(r.access_status==='pending'?'INASUBIRI IDHINI':(active?'ACTIVE':'HAIJALIPWA'))));
-   const period=trial?'Siku '+r.trial_days+' · mwisho '+new Date(r.trial_ends_at).toLocaleString('sw-TZ'):(end?'Mwisho: '+end.toLocaleDateString('sw-TZ'):'Bila muda');
+   const isPending=pendingIds.has(r.owner_id);
+   const pendingRow=pending.find(x=>x.user_id===r.owner_id);
+   const state=isPending?'DELETE PENDING':(trial?'MAJARIBIO':(paid&&active?'IMELIPIWA':(r.access_status==='expired'?'MAJARIBIO YAMEISHA':(r.access_status==='pending'?'INASUBIRI IDHINI':(active?'ACTIVE':'HAIJALIPWA'))));
+   const period=isPending&&pendingRow?'Imesitishwa · kufutwa '+new Date(pendingRow.scheduled_delete_at).toLocaleDateString('sw-TZ'):(trial?'Siku '+r.trial_days+' · mwisho '+new Date(r.trial_ends_at).toLocaleString('sw-TZ'):(end?'Mwisho: '+end.toLocaleDateString('sw-TZ'):(r.id?'Bila muda':'Bado hajafungua biashara')));
    const payment=paid?'TSh '+Number(r.latest_payment.amount).toLocaleString('en-TZ')+' · '+new Date(r.latest_payment.paid_at||r.latest_payment.created_at).toLocaleDateString('sw-TZ'):'Hakuna malipo yaliyothibitishwa';
-    const trialName=encodeURIComponent(r.owner_name||r.owner_email||'akaunti hii');
-    const trialBtn=(!paid&&r.owner_id)?'<button type="button" class="secondary" onclick="grantTrial(\''+r.owner_id+'\',decodeURIComponent(\''+trialName+'\'))">'+(trial?'Badili muda wa majaribio':'Weka muda wa majaribio')+'</button>':'<span class="muted">'+(paid?'Malipo yamethibitishwa':'Akaunti haina mmiliki halali')+'</span>';
-   const payBtn=(r.id&&!trial&&!active)?'<button type="button" onclick="approveStoreSubscription(\''+r.id+'\')">Thibitisha malipo TSh 5,000</button> ':'';
-   const deleteBtn='<button type="button" class="danger" onclick="markAccountDelete(\''+r.owner_id+'\',\''+(r.id||'')+'\')">Weka Delete Pending</button>';
-   return '<tr><td><strong>'+escapeHtml(r.owner_name||r.name)+'</strong><br>'+escapeHtml(r.name||'')+'<br>'+escapeHtml(r.owner_email||'')+'<br>'+escapeHtml(r.phone||'')+'</td><td>'+new Date(r.created_at).toLocaleDateString('sw-TZ')+'</td><td><strong>'+state+'</strong><br>'+period+'</td><td>'+payment+'</td><td>'+trialBtn+' '+payBtn+deleteBtn+'</td></tr>';
-  }).join('')+'</tbody></table>':'Hakuna akaunti nyingine.';
+   const trialName=encodeURIComponent(r.owner_name||r.owner_email||'akaunti hii');
+   const trialBtn=(!isPending&&!paid&&r.owner_id)?'<button type="button" class="secondary" onclick="grantTrial(\''+r.owner_id+'\',decodeURIComponent(\''+trialName+'\'))">'+(trial?'Badili muda wa majaribio':'Weka muda wa majaribio')+'</button>':'';
+   const payBtn=(r.id&&!isPending&&!trial&&!active)?'<button type="button" onclick="approveStoreSubscription(\''+r.id+'\')">Thibitisha malipo TSh 5,000</button> ':'';
+   const accountBtn=isPending?'<button type="button" class="secondary" onclick="restorePendingAccount(\''+r.owner_id+'\')">Ondoa Delete Pending</button>':'<button type="button" class="danger" onclick="markAccountDelete(\''+r.owner_id+'\',\''+(r.id||'')+'\')">Weka Delete Pending</button>';
+   const businessName=r.id?escapeHtml(r.name||'Biashara'):'<span class="muted">HAJAFUNGUA BIASHARA BADO</span>';
+   return '<tr><td><strong>'+escapeHtml(r.owner_name||r.name)+'</strong><br>'+businessName+'<br>'+escapeHtml(r.owner_email||'')+'<br>'+escapeHtml(r.phone||'')+'</td><td>'+new Date(r.created_at).toLocaleDateString('sw-TZ')+'</td><td><strong>'+state+'</strong><br>'+period+'</td><td>'+payment+'</td><td>'+trialBtn+' '+payBtn+accountBtn+'</td></tr>';
+  }).join('')+'</tbody></table>':'<p class="muted">Hakuna akaunti iliyosajiliwa kwenye matokeo ya seva. Hakikisha akaunti mpya imethibitisha email kisha bonyeza Sasisha orodha.</p>';
   pendingBox.innerHTML=pending.length?'<table><thead><tr><th>Akaunti</th><th>Ilisitishwa</th><th>Itatakiwa kufutwa</th><th>Muda</th><th>Hatua</th></tr></thead><tbody>'+pending.map(r=>{
    const due=new Date(r.scheduled_delete_at),days=Math.max(0,Math.ceil((due-Date.now())/86400000));
    return '<tr><td><strong>'+escapeHtml(r.store_name||'Akaunti')+'</strong><br>'+escapeHtml(r.owner_email)+'</td><td>'+new Date(r.requested_at).toLocaleDateString('sw-TZ')+'</td><td>'+due.toLocaleDateString('sw-TZ')+'</td><td>'+days+' siku</td><td>'+(r.store_id?'<button type="button" onclick="approveStoreSubscription(\''+r.store_id+'\')">Thibitisha TSh 5,000 na fungua</button> ':'')+'<button type="button" class="secondary" onclick="restorePendingAccount(\''+r.user_id+'\')">Ondoa Delete Pending</button></td></tr>';
   }).join('')+'</tbody></table>':'Hakuna akaunti kwenye Delete Pending.';
- }catch(e){msg.textContent=e?.context?.json?.error||e.message||'Imeshindikana kupakia akaunti.'}
+ }catch(e){
+  const errorText=e?.context?.json?.error||e.message||'Imeshindikana kupakia akaunti.';
+  msg.textContent='Imeshindikana kupakia orodha: '+errorText;
+  box.innerHTML='<p class="notice error">'+escapeHtml(errorText)+'</p>';
+  if(pendingBox)pendingBox.innerHTML='<p class="muted">Orodha ya Delete Pending haikupatikana kwa sababu ombi la seva limeshindwa.</p>';
+ }
 }
 async function grantTrial(userId,storeName){
  if(!isSuperAdmin||!userId)return;
@@ -3099,18 +3109,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      });
     });
    }
-   /* Start update detection before inspecting the waiting worker; update() may install it asynchronously. */
+   /* Listen before update(): mobile browsers can expose updatefound/installing just
+      after update() resolves. Never inspect only the old active worker too early. */
+   let updateFoundResolve;
+   const updateFound=new Promise(resolve=>{updateFoundResolve=resolve;});
+   const onUpdateFound=()=>updateFoundResolve(true);
+   registration.addEventListener("updatefound",onUpdateFound,{once:true});
    await registration.update().catch(error=>console.warn(APP+" update fetch:",error));
    let installing=registration.installing;
+   if(!installing&&!registration.waiting){
+    await Promise.race([updateFound,new Promise(resolve=>setTimeout(resolve,4000))]);
+    installing=registration.installing;
+   }
    if(installing&&installing.state!=="installed"&&installing.state!=="redundant"){
     await new Promise(resolve=>{
-     const timer=setTimeout(resolve,12000);
+     const timer=setTimeout(resolve,15000);
      installing.addEventListener("statechange",()=>{
       if(installing.state==="installed"||installing.state==="redundant"){clearTimeout(timer);resolve();}
      });
     });
    }
-   const worker=registration.waiting||registration.active||navigator.serviceWorker.controller;
+   const worker=registration.waiting||registration.installing||registration.active||navigator.serviceWorker.controller;
    if(!worker)return;
    const state=await askWorker(worker,"GET_VERSION_STATE");
    if(!state||!state.ok||!state.hasUpdate)return;

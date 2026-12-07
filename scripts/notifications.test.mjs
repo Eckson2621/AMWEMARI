@@ -38,7 +38,7 @@ test("no Notification constructor is used in the page or Service Worker", () => 
   assert.doesNotMatch(html, /\bnew\s+(?:window\.)?Notification\s*\(/);
   assert.doesNotMatch(sw, /\bnew\s+(?:self\.)?Notification\s*\(/);
   assert.match(html, /await registration\.showNotification\(/);
-  assert.match(sw, /amwemari-shell-v85/);
+  assert.match(sw, /amwemari-shell-v86/);
 });
 
 test("the enable button verifies the Service Worker and sends a test notification before claiming success", () => {
@@ -50,4 +50,30 @@ test("the enable button verifies the Service Worker and sends a test notificatio
   assert.ok(enable.indexOf("await NotificationApi.requestPermission()") < enable.indexOf("await getAmwAdminNotificationRegistration()"));
   assert.ok(enable.includes("await registration.showNotification("));
   assert.ok(enable.includes("Service Worker imethibitishwa"));
+});
+
+
+test("admin account list keeps registered businesses, new signups, and delete-pending accounts visible", () => {
+  const start = html.indexOf("async function loadAdminPanel()");
+  const end = html.indexOf("async function grantTrial(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const loader = html.slice(start, end);
+  assert.match(loader, /const normal=rows\.filter\(r=>r\.owner_id\)/);
+  assert.match(loader, /const isPending=pendingIds\.has\(r\.owner_id\)/);
+  assert.match(loader, /DELETE PENDING/);
+  assert.match(loader, /HAJAFUNGUA BIASHARA BADO/);
+  assert.match(loader, /restorePendingAccount/);
+  assert.match(loader, /Imeshindikana kupakia orodha:/);
+});
+
+test("PWA update check waits for updatefound before falling back to the old active worker", () => {
+  const start = html.indexOf("async function checkForUpdate()");
+  const end = html.indexOf('if(document.readyState==="loading")', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const checker = html.slice(start, end);
+  assert.ok(checker.indexOf('addEventListener("updatefound"') < checker.indexOf("await registration.update()"));
+  assert.ok(checker.indexOf("await Promise.race([updateFound") < checker.indexOf("const worker=registration.waiting"));
+  assert.match(checker, /registration\.installing\|\|registration\.active/);
 });
