@@ -38,7 +38,7 @@ test("no Notification constructor is used in the page or Service Worker", () => 
   assert.doesNotMatch(html, /\bnew\s+(?:window\.)?Notification\s*\(/);
   assert.doesNotMatch(sw, /\bnew\s+(?:self\.)?Notification\s*\(/);
   assert.match(html, /await registration\.showNotification\(/);
-  assert.match(sw, /amwemari-shell-v87/);
+  assert.match(sw, /amwemari-shell-v88/);
 });
 
 test("the enable button verifies the Service Worker and sends a test notification before claiming success", () => {
@@ -76,4 +76,16 @@ test("PWA update check waits for updatefound before falling back to the old acti
   assert.ok(checker.indexOf('addEventListener("updatefound"') < checker.indexOf("await registration.update()"));
   assert.ok(checker.indexOf("await Promise.race([updateFound") < checker.indexOf("const worker=registration.waiting"));
   assert.match(checker, /registration\.installing\|\|registration\.active/);
+});
+
+
+test("Supabase SDK is same-origin cached and network status paints before app initialization", () => {
+  assert.ok(html.includes('<script src="/supabase.js"></script>'));
+  assert.ok(!html.includes("https://unpkg.com/@supabase/supabase-js"));
+  const status = html.indexOf('id="connectionStatus"');
+  const early = html.indexOf('(function(){', status);
+  const mainDb = html.indexOf('window.supabase.createClient');
+  assert.ok(status >= 0 && early > status && early < mainDb, "status must paint before Supabase client initialization");
+  assert.ok(sw.includes('amwemari-shell-v88'));
+  assert.ok(sw.includes('"/supabase.js"'));
 });
