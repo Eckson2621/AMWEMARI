@@ -47,7 +47,7 @@ test("Super Admin manually approves only confirmed payments and chooses the subs
   const edge = await readFile(new URL("../supabase/functions/amwemari-admin-subscriptions/index.ts", import.meta.url), "utf8");
   const migration = await readFile(new URL("../supabase/migrations/20261207120000_manual_subscription_period_approval.sql", import.meta.url), "utf8");
   const start = html.indexOf("async function approveStoreSubscription(storeId,storeName)");
-  const end = html.indexOf("\\nasync function loadSubscription()", start);
+  const end = html.indexOf("\nasync function loadSubscription()", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const approve = html.slice(start, end);
