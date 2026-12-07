@@ -40,6 +40,9 @@ test("new stores require a current Super Admin-approved trial in UI and database
   assert.ok(migration.includes("a.status = 'trial'"), "database must require trial status");
   assert.ok(migration.includes("a.trial_ends_at > now()"), "database must reject expired trials");
   assert.ok(migration.includes("create policy stores_insert_owner"), "store insert policy must be replaced");
+  assert.ok(html.includes("Akaunti imepewa siku 14 za majaribio moja kwa moja baada ya usajili"), "signup copy must match automatic trial behavior");
+  assert.ok(html.includes("Halotel Lipa: 653740570"), "all payment instructions must use the confirmed Halotel number");
+  assert.ok(!html.includes("Airtel Lipa: 653740570"), "old payment provider label must not remain");
 });
 
 
