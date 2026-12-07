@@ -38,7 +38,7 @@ test("no Notification constructor is used in the page or Service Worker", () => 
   assert.doesNotMatch(html, /\bnew\s+(?:window\.)?Notification\s*\(/);
   assert.doesNotMatch(sw, /\bnew\s+(?:self\.)?Notification\s*\(/);
   assert.match(html, /await registration\.showNotification\(/);
-  assert.match(sw, /amwemari-shell-v82/);
+  assert.match(sw, /amwemari-shell-v83/);
 });
 
 test("the enable button verifies the Service Worker and sends a test notification before claiming success", () => {
