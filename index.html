@@ -817,11 +817,14 @@ async function loadAdminPanel(){
  try{
   const {data,error}=await db.functions.invoke('amwemari-admin-subscriptions',{body:{action:'list'}});
   if(error)throw error;if(!data?.stores)throw new Error(data?.error||'Orodha haijapatikana.');
-  const rows=data.stores,pending=data.pendingDeletes||[],pendingIds=new Set(pending.map(x=>x.user_id));
+  // Guard against malformed/null rows returned by older cached responses.
+  const rows=(Array.isArray(data.stores)?data.stores:[]).filter(r=>r&&typeof r==='object');
+  const pending=(Array.isArray(data.pendingDeletes)?data.pendingDeletes:[]).filter(r=>r&&typeof r==='object');
+  const pendingIds=new Set(pending.map(x=>x.user_id).filter(Boolean));
   updateAmwAdminNotifications(rows);
   startAmwAdminNotificationPolling();
   renderAdminAnalytics(rows,pending);
-  const normal=rows.filter(r=>!pendingIds.has(r.owner_id));
+  const normal=rows.filter(r=>r.owner_id&&!pendingIds.has(r.owner_id));
   msg.textContent='Akaunti zilizosajiliwa: '+rows.length+' · Delete Pending: '+pending.length;
   box.innerHTML=normal.length?'<table><thead><tr><th>Biashara / mmiliki</th><th>Usajili</th><th>Hali / majaribio</th><th>Malipo ya mwisho</th><th>Hatua</th></tr></thead><tbody>'+normal.map(r=>{
    const sub=r.subscription||{},end=sub.ends_at?new Date(sub.ends_at):null,active=sub.status==='active'&&(!end||end>new Date());
@@ -830,7 +833,7 @@ async function loadAdminPanel(){
    const state=trial?'MAJARIBIO':(paid&&active?'IMELIPIWA':(r.access_status==='expired'?'MAJARIBIO YAMEISHA':(r.access_status==='pending'?'INASUBIRI IDHINI':(active?'ACTIVE':'HAIJALIPWA'))));
    const period=trial?'Siku '+r.trial_days+' · mwisho '+new Date(r.trial_ends_at).toLocaleString('sw-TZ'):(end?'Mwisho: '+end.toLocaleDateString('sw-TZ'):'Bila muda');
    const payment=paid?'TSh '+Number(r.latest_payment.amount).toLocaleString('en-TZ')+' · '+new Date(r.latest_payment.paid_at||r.latest_payment.created_at).toLocaleDateString('sw-TZ'):'Hakuna malipo yaliyothibitishwa';
-    const trialBtn=!paid?'<button type="button" class="secondary" onclick="grantTrial(\''+r.owner_id+'\')">'+(trial?'Badili muda wa majaribio':'Weka muda wa majaribio')+'</button>':'<span class="muted">Malipo yamethibitishwa</span>';
+    const trialBtn=(!paid&&r.owner_id)?'<button type="button" class="secondary" onclick="grantTrial(\''+r.owner_id+'\',\''+escapeHtml(r.owner_name||r.owner_email||'akaunti hii').replace(/'/g,'&#39;')+'\')">'+(trial?'Badili muda wa majaribio':'Weka muda wa majaribio')+'</button>':'<span class="muted">'+(paid?'Malipo yamethibitishwa':'Akaunti haina mmiliki halali')+'</span>';
    const payBtn=(r.id&&!trial&&!active)?'<button type="button" onclick="approveStoreSubscription(\''+r.id+'\')">Thibitisha malipo TSh 5,000</button> ':'';
    const deleteBtn='<button type="button" class="danger" onclick="markAccountDelete(\''+r.owner_id+'\',\''+(r.id||'')+'\')">Weka Delete Pending</button>';
    return '<tr><td><strong>'+escapeHtml(r.owner_name||r.name)+'</strong><br>'+escapeHtml(r.name||'')+'<br>'+escapeHtml(r.owner_email||'')+'<br>'+escapeHtml(r.phone||'')+'</td><td>'+new Date(r.created_at).toLocaleDateString('sw-TZ')+'</td><td><strong>'+state+'</strong><br>'+period+'</td><td>'+payment+'</td><td>'+trialBtn+' '+payBtn+deleteBtn+'</td></tr>';
