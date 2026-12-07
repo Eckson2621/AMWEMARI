@@ -152,8 +152,10 @@
      <div id="amwAdminNotificationStatus" class="small muted" role="status">Arifa hazijawashwa.</div>
     </section>
     <div id="adminAnalytics" class="admin-analytics" aria-live="polite"></div>
-    <div id="adminStoresList" class="tablewrap"></div>
-    <div class="section"><h2>DELETE PENDING</h2><p class="muted small">Akaunti zilizosimamishwa; taarifa zitafutwa kabisa siku 90 zikikamilika.</p><div id="adminDeletePendingList" class="tablewrap"></div></div>
+    <div class="section"><h3>USAJILI WOTE</h3><p class="muted small">Akaunti zote zilizosajiliwa, pamoja na ambazo bado hazijafungua biashara.</p><div id="adminStoresList" class="tablewrap"></div></div>
+    <div class="section"><h3>USAJILI MPYA — SIKU 7</h3><p class="muted small">Akaunti zilizosajiliwa ndani ya siku saba zilizopita.</p><div id="adminNewRegistrationsList" class="tablewrap"></div></div>
+    <div class="section"><h3>DELETE PENDING — ZINASUBIRI KUFUTWA</h3><p class="muted small">Akaunti zilizosimamishwa; taarifa zitafutwa kabisa siku 90 zikikamilika ikiwa hazitarejeshwa.</p><div id="adminDeletePendingList" class="tablewrap"></div></div>
+    <div class="section"><h3>WALIOFUTWA KABISA</h3><p class="muted small">Historia ya akaunti ambazo mfumo umefuta baada ya muda wa kusubiri kuisha.</p><div id="adminPurgedList" class="tablewrap"></div></div>
 
     <div class="cyber-lab-launch">
      <div class="cyber-icon" aria-hidden="true">⌁</div>
@@ -858,7 +860,7 @@ function clearCyberResults(){
 
 async function loadAdminPanel(){
  if(!isSuperAdmin)return;
- const box=$('adminStoresList'),pendingBox=$('adminDeletePendingList'),msg=$('adminPanelMessage');if(!box||!navigator.onLine){if(msg)msg.textContent='Unganisha intaneti kuona akaunti zote.';return}
+ const box=$('adminStoresList'),newBox=$('adminNewRegistrationsList'),pendingBox=$('adminDeletePendingList'),purgedBox=$('adminPurgedList'),msg=$('adminPanelMessage');if(!box||!navigator.onLine){if(msg)msg.textContent='Unganisha intaneti kuona akaunti zote.';return}
  msg.textContent='Inapakia orodha...';
  try{
   const {data,error}=await db.functions.invoke('amwemari-admin-subscriptions',{body:{action:'list'}});
@@ -866,6 +868,8 @@ async function loadAdminPanel(){
   // Guard against malformed/null rows returned by older cached responses.
   const rows=(Array.isArray(data.stores)?data.stores:[]).filter(r=>r&&typeof r==='object');
   const pending=(Array.isArray(data.pendingDeletes)?data.pendingDeletes:[]).filter(r=>r&&typeof r==='object');
+  const deletionHistory=(Array.isArray(data.deletionHistory)?data.deletionHistory:[]).filter(r=>r&&typeof r==='object');
+  const purged=deletionHistory.filter(r=>r.status==='purged'&&r.purged_at);
   const pendingIds=new Set(pending.map(x=>x.user_id).filter(Boolean));
   updateAmwAdminNotifications(rows);
   startAmwAdminNotificationPolling();
@@ -890,6 +894,9 @@ async function loadAdminPanel(){
    const businessName=r.id?escapeHtml(r.name||'Biashara'):'<span class="muted">HAJAFUNGUA BIASHARA BADO</span>';
    return '<tr><td><strong>'+escapeHtml(r.owner_name||r.name)+'</strong><br>'+businessName+'<br>'+escapeHtml(r.owner_email||'')+'<br>'+escapeHtml(r.phone||'')+'</td><td>'+new Date(r.created_at).toLocaleDateString('sw-TZ')+'</td><td><strong>'+state+'</strong><br>'+period+'</td><td>'+payment+'</td><td>'+trialBtn+' '+payBtn+accountBtn+'</td></tr>';
   }).join('')+'</tbody></table>':'<p class="muted">Hakuna akaunti iliyosajiliwa kwenye matokeo ya seva. Hakikisha akaunti mpya imethibitisha email kisha bonyeza Sasisha orodha.</p>';
+  const recent=normal.filter(r=>{const created=new Date(r.created_at).getTime();return Number.isFinite(created)&&created>=Date.now()-7*86400000;});
+  if(newBox)newBox.innerHTML=recent.length?'<table><thead><tr><th>Mmiliki / email</th><th>Biashara</th><th>Tarehe ya usajili</th><th>Hali</th></tr></thead><tbody>'+recent.map(r=>'<tr><td><strong>'+escapeHtml(r.owner_name||r.owner_email)+'</strong><br>'+escapeHtml(r.owner_email||'')+'</td><td>'+escapeHtml(r.id?(r.name||'Biashara'):'Bado hajafungua biashara')+'</td><td>'+new Date(r.created_at).toLocaleString('sw-TZ')+'</td><td>'+escapeHtml(r.access_status||'pending')+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">Hakuna usajili mpya ndani ya siku saba zilizopita.</p>';
+  if(purgedBox)purgedBox.innerHTML=purged.length?'<table><thead><tr><th>Akaunti</th><th>Biashara</th><th>Ombi la kufuta</th><th>Tarehe iliyofutwa</th></tr></thead><tbody>'+purged.map(r=>'<tr><td><strong>'+escapeHtml(r.owner_email||'Email haipo')+'</strong></td><td>'+escapeHtml(r.store_name||'Akaunti bila biashara')+'</td><td>'+new Date(r.requested_at).toLocaleString('sw-TZ')+'</td><td>'+new Date(r.purged_at).toLocaleString('sw-TZ')+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">Hakuna akaunti iliyofutwa kabisa mpaka sasa. Akaunti zilizopo DELETE PENDING bado hazijafutwa.</p>';
   pendingBox.innerHTML=pending.length?'<table><thead><tr><th>Akaunti</th><th>Ilisitishwa</th><th>Itatakiwa kufutwa</th><th>Muda</th><th>Hatua</th></tr></thead><tbody>'+pending.map(r=>{
    const due=new Date(r.scheduled_delete_at),days=Math.max(0,Math.ceil((due-Date.now())/86400000));
    return '<tr><td><strong>'+escapeHtml(r.store_name||'Akaunti')+'</strong><br>'+escapeHtml(r.owner_email)+'</td><td>'+new Date(r.requested_at).toLocaleDateString('sw-TZ')+'</td><td>'+due.toLocaleDateString('sw-TZ')+'</td><td>'+days+' siku</td><td>'+(r.store_id?'<button type="button" onclick="approveStoreSubscription(\''+r.store_id+'\')">Thibitisha TSh 5,000 na fungua</button> ':'')+'<button type="button" class="secondary" onclick="restorePendingAccount(\''+r.user_id+'\')">Ondoa Delete Pending</button></td></tr>';
