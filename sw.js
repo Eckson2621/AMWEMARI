@@ -1,5 +1,5 @@
 /* Per-device, user-approved PWA version pinning. Bump CACHE_NAME for every release. */
-const CACHE_NAME="amwemari-shell-v90";
+const CACHE_NAME="amwemari-shell-v91";
 const CACHE_PREFIX="amwemari-shell-";
 const CORE_FILES=["/","/index.html","/manifest.json","/icons/icon.svg","/icons/app-icon.png","/icons/app-icon.webp","/icons/logo.svg","/pwa-install.js","/feedback-center.js","/supabase.js"];
 const DB_NAME="eam-pwa-version-control";
@@ -162,14 +162,8 @@ self.addEventListener("message",event=>{
 });
 self.addEventListener("activate",event=>{
  event.waitUntil((async()=>{
-  /* Retain only this device's pinned shell and the newest available shell.
-     Once the new shell is approved, keep one previous shell for rollback. */
-  const selected=await getPinnedCache();
-  const keys=await caches.keys();
-  const shellCaches=keys.filter(key=>key.startsWith(CACHE_PREFIX));
-  const previous=selected===CACHE_NAME?previousCache(shellCaches,selected):null;
-  const keep=new Set([selected,CACHE_NAME,...(previous?[previous]:[])]);
-  await Promise.all(shellCaches.filter(key=>!keep.has(key)).map(key=>caches.delete(key)));
+  /* Keep old version caches: devices may still be pinned to them for later rollback. */
+  await getPinnedCache();
   await self.clients.claim();
  })());
 });
