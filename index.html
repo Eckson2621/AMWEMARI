@@ -451,26 +451,48 @@ async function reportEamActivity(eventType,accessToken){
 let user=null,store=null,isSuperAdmin=false,accountAccess=null,products=[],sales=[],expenses=[],movements=[],cart=[],staffDirectory=[],mode='login',pendingEditProductId=null;
 let amwAdminNotificationTimer=null;
 const AMW_ADMIN_PENDING_KEY='amwemari_admin_pending_approval_ids_v1';
+async function getAmwAdminNotificationRegistration(){
+ if(!window.isSecureContext||!('serviceWorker' in navigator))throw new Error('AMWEMARI inahitaji HTTPS na Service Worker kwa arifa.');
+ let registration=await navigator.serviceWorker.getRegistration('/');
+ if(!registration)registration=await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'});
+ const ready=await navigator.serviceWorker.ready;
+ const active=ready.active||registration.active;
+ if(typeof ready.showNotification!=='function'||!active||active.state!=='activated')throw new Error('Service Worker ya AMWEMARI bado haijawa tayari.');
+ return ready;
+}
 async function showAmwAdminNotification(title,options){
  try{
-  if(!('serviceWorker' in navigator))return false;
-  const registration=await navigator.serviceWorker.getRegistration('/')||await navigator.serviceWorker.ready;
-  if(!registration||typeof registration.showNotification!=='function')return false;
-  await registration.showNotification(title,options);
+  if(!('Notification' in window)||window.Notification.permission!=='granted')return false;
+  const registration=await getAmwAdminNotificationRegistration();
+  await registration.showNotification(title,{icon:'/icons/icon.svg',badge:'/icons/icon.svg',...(options||{})});
   return true;
  }catch(error){console.warn('AMWEMARI admin notification unavailable:',error);return false}
+}
+async function refreshAmwAdminNotificationStatus(){
+ const status=$('amwAdminNotificationStatus'),NotificationApi=window.Notification;
+ if(!status)return;
+ if(!NotificationApi){status.textContent='Browser hii haitumii arifa. Tumia Chrome ya simu.';return}
+ if(NotificationApi.permission==='denied'){status.textContent='Arifa zimezuiwa. Ruhusu notifications kwenye mipangilio ya browser.';return}
+ if(NotificationApi.permission!=='granted'){status.textContent='Bonyeza kitufe kuruhusu arifa kwenye simu.';return}
+ try{
+  await getAmwAdminNotificationRegistration();
+  status.textContent='Arifa zimeruhusiwa na Service Worker iko tayari.';
+ }catch(error){
+  status.textContent='Ruhusa ipo, lakini huduma ya arifa haijajiandaa. Fungua upya AMWEMARI/Chrome kisha jaribu tena.';
+  console.warn('AMWEMARI notification readiness:',error);
+ }
 }
 function updateAmwAdminNotifications(rows){
  const pending=(rows||[]).filter(r=>r.access_status==='pending');
  const ids=pending.map(r=>String(r.owner_id||r.id)).filter(Boolean);
  const count=$('amwPendingCount');if(count)count.textContent=String(pending.length);
  const status=$('amwAdminNotificationStatus');
- if(status&&('Notification' in window))status.textContent=Notification.permission==='granted'?'Arifa zimewashwa kupitia Service Worker.':Notification.permission==='denied'?'Arifa zimezuiwa. Ruhusu notifications kwenye mipangilio ya browser.':'Bonyeza kitufe kuruhusu arifa kwenye simu.';
+ if(status)void refreshAmwAdminNotificationStatus();
  let previous=null;try{const raw=localStorage.getItem(AMW_ADMIN_PENDING_KEY);if(raw!==null)previous=JSON.parse(raw)}catch{previous=[]}
  if(previous===null){try{localStorage.setItem(AMW_ADMIN_PENDING_KEY,JSON.stringify(ids))}catch{}return}
  const old=new Set(Array.isArray(previous)?previous:[]);
  const fresh=pending.filter(r=>!old.has(String(r.owner_id||r.id)));
- if(fresh.length&&'Notification' in window&&Notification.permission==='granted'){
+ if(fresh.length&&'Notification' in window&&window.Notification.permission==='granted'){
   fresh.forEach(r=>{
    const title=r.owner_name||r.name||'Mteja mpya';
    const detail=[r.name,r.owner_email,r.phone].filter(Boolean).join(' · ');
@@ -480,11 +502,35 @@ function updateAmwAdminNotifications(rows){
  try{localStorage.setItem(AMW_ADMIN_PENDING_KEY,JSON.stringify([...new Set([...(Array.isArray(previous)?previous:[]),...ids])]))}catch(error){console.warn('AMWEMARI notification state could not be saved:',error)}
 }
 async function enableAmwAdminNotifications(){
- const status=$('amwAdminNotificationStatus'),button=$('enableAmwAdminNotifications');
- if(!('Notification' in window)){if(status)status.textContent='Browser hii haitumii notifications. Tumia Chrome ya simu.';return}
- const permission=await Notification.requestPermission();
- if(status)status.textContent=permission==='granted'?'Arifa zimewashwa. Acha AMWEMARI/PWA wazi ili ipokee taarifa mpya.':'Hujaruhusu arifa. Badilisha ruhusa kwenye mipangilio ya browser.';
- if(button&&permission==='granted')button.textContent='Arifa zimewashwa';
+ const status=$('amwAdminNotificationStatus'),button=$('enableAmwAdminNotifications'),NotificationApi=window.Notification;
+ if(!window.isSecureContext||!('serviceWorker' in navigator)||!NotificationApi){
+  if(status)status.textContent='Browser hii haiwezi kutoa arifa za PWA. Fungua AMWEMARI kwa Chrome kupitia HTTPS.';
+  return;
+ }
+ if(NotificationApi.permission==='denied'){
+  if(status)status.textContent='Arifa zimezuiwa. Badilisha ruhusa ya Notifications kwenye mipangilio ya Chrome.';
+  return;
+ }
+ if(button){button.disabled=true;button.textContent='Inawasha arifa...';}
+ try{
+  let permission=NotificationApi.permission;
+  if(permission!=='granted')permission=await NotificationApi.requestPermission();
+  if(permission!=='granted'){
+   if(status)status.textContent='Hujaruhusu arifa. Ruhusu Notifications kwenye mipangilio ya browser.';
+   if(button)button.textContent='Washa arifa kwenye simu';
+   return;
+  }
+  const registration=await getAmwAdminNotificationRegistration();
+  await registration.showNotification('AMWEMARI',{body:'Arifa za usajili mpya zimewashwa kikamilifu.',tag:'amwemari-notification-test',icon:'/icons/icon.svg',badge:'/icons/icon.svg',data:{url:'/'}});
+  if(status)status.textContent='Arifa zimewashwa na Service Worker imethibitishwa. Arifa ya majaribio imetumwa.';
+  if(button)button.textContent='Arifa zimewashwa';
+ }catch(error){
+  console.warn('AMWEMARI could not enable admin notifications:',error);
+  if(status)status.textContent='Ruhusa ipo, lakini huduma ya arifa haijajiandaa. Fungua upya AMWEMARI/Chrome kisha jaribu tena.';
+  if(button)button.textContent='Jaribu tena';
+ }finally{
+  if(button)button.disabled=false;
+ }
 }
 function startAmwAdminNotificationPolling(){
  if(amwAdminNotificationTimer)clearInterval(amwAdminNotificationTimer);
