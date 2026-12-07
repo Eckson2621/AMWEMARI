@@ -3090,15 +3090,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   try{
    registration=await navigator.serviceWorker.getRegistration("/");
    if(!registration)registration=await navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"});
-   await registration.update().catch(()=>{});
    if(watchedRegistration!==registration){
     watchedRegistration=registration;
     registration.addEventListener("updatefound",()=>{
      const installing=registration.installing;
-     if(installing)installing.addEventListener("statechange",()=>{if(installing.state==="installed"&&navigator.serviceWorker.controller)checkForUpdate();});
+     if(installing)installing.addEventListener("statechange",()=>{
+      if(installing.state==="installed"&&navigator.serviceWorker.controller)checkForUpdate();
+     });
     });
    }
-   
+   /* Start update detection before inspecting the waiting worker; update() may install it asynchronously. */
+   await registration.update().catch(error=>console.warn(APP+" update fetch:",error));
+   let installing=registration.installing;
+   if(installing&&installing.state!=="installed"&&installing.state!=="redundant"){
+    await new Promise(resolve=>{
+     const timer=setTimeout(resolve,12000);
+     installing.addEventListener("statechange",()=>{
+      if(installing.state==="installed"||installing.state==="redundant"){clearTimeout(timer);resolve();}
+     });
+    });
+   }
    const worker=registration.waiting||registration.active||navigator.serviceWorker.controller;
    if(!worker)return;
    const state=await askWorker(worker,"GET_VERSION_STATE");
