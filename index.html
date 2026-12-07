@@ -907,7 +907,7 @@ async function loadAdminPanel(){
    const payment=paid?'TSh '+Number(r.latest_payment.amount).toLocaleString('en-TZ')+' · '+new Date(r.latest_payment.paid_at||r.latest_payment.created_at).toLocaleDateString('sw-TZ'):'Hakuna malipo yaliyothibitishwa';
    const trialName=encodeURIComponent(r.owner_name||r.owner_email||'akaunti hii');
    const trialBtn=(!isPending&&!paid&&r.owner_id)?'<button type="button" class="secondary" onclick="grantTrial(\''+r.owner_id+'\',decodeURIComponent(\''+trialName+'\'))">'+(trial?'Badili muda wa majaribio':'Weka muda wa majaribio')+'</button>':'';
-   const payBtn=(r.id&&!isPending&&!trial&&!active)?'<button type="button" onclick="approveStoreSubscription(\''+r.id+'\')">Thibitisha malipo TSh 5,000</button> ':'';
+   const payBtn=(r.id&&!isPending&&!trial&&!active)?'<button type="button" onclick="approveStoreSubscription(\''+r.id+'\')">Thibitisha malipo · chagua muda</button> ':'';
    const accountBtn=isPending?'<button type="button" class="secondary" onclick="restorePendingAccount(\''+r.owner_id+'\')">Ondoa Delete Pending</button>':'<button type="button" class="danger" onclick="markAccountDelete(\''+r.owner_id+'\',\''+(r.id||'')+'\')">Weka Delete Pending</button>';
    const businessName=r.id?escapeHtml(r.name||'Biashara'):'<span class="muted">HAJAFUNGUA BIASHARA BADO</span>';
    return '<tr><td><strong>'+escapeHtml(r.owner_name||r.name)+'</strong><br>'+businessName+'<br>'+escapeHtml(r.owner_email||'')+'<br>'+escapeHtml(r.phone||'')+'</td><td>'+new Date(r.created_at).toLocaleDateString('sw-TZ')+'</td><td><strong>'+state+'</strong><br>'+period+'</td><td>'+payment+'</td><td>'+trialBtn+' '+payBtn+accountBtn+'</td></tr>';
