@@ -26,6 +26,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Vendor pinned Supabase browser SDK for same-origin caching
+        run: |
+          curl --fail --location --silent --show-error --retry 2 --max-time 90 \
+            https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js \
+            --output supabase.js
+          test -s supabase.js
+          grep -q "createClient" supabase.js
+          echo "Vendored Supabase SDK: $(wc -c < supabase.js) bytes"
       - name: Run regression tests before deployment
         run: node --test scripts/center-activity.test.mjs scripts/auth-finance-smoke.test.mjs scripts/notifications.test.mjs
       - name: Verify Cloudflare credentials
