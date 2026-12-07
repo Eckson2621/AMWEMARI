@@ -903,7 +903,31 @@ async function loadSubscription(){
  const dashPanel=$('dashboardSubscription');if(dashPanel)dashPanel.classList.toggle('hidden',store.owner_id!==user.id);
 }
 async function handleSubscriptionReturn(){}
-$('storeForm').addEventListener('submit',async e=>{e.preventDefault();const payload={name:$('storeName').value.trim(),business_type:$('storeType').value.trim()||null,phone:$('storePhone').value.trim()||null,address:$('storeAddress').value.trim()||null,owner_id:user.id,currency_code:'TZS',timezone:'Africa/Dar_es_Salaam'};const {data,error}=await db.from('stores').insert(payload).select().single();if(error){message('appMsg',error.message,true);return}store=data;await loadStore()});
+$('storeForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,submit=form.querySelector('[type="submit"]');
+ if(submit?.disabled)return;
+ const trialActive=accountAccess?.access_status==='trial'&&accountAccess.trial_starts_at&&new Date(accountAccess.trial_starts_at)<=new Date()&&accountAccess.trial_ends_at&&new Date(accountAccess.trial_ends_at)>new Date();
+ if(!isSuperAdmin&&!trialActive){
+  message('appMsg','Akaunti hii bado haijapewa majaribio yanayotumika. Subiri Super Admin akuruhusu kabla ya kufungua biashara.',true);
+  $('storeSetup').classList.add('hidden');$('workspace').classList.add('hidden');$('approvalGate').classList.remove('hidden');
+  return;
+ }
+ if(!navigator.onLine){message('appMsg','Kufungua biashara kunahitaji intaneti ili kuthibitisha muda wa majaribio.',true);return;}
+ if(submit){submit.disabled=true;submit.dataset.originalText=submit.textContent;submit.textContent='Inafungua biashara...';}
+ try{
+  const payload={name:$('storeName').value.trim(),business_type:$('storeType').value.trim()||null,phone:$('storePhone').value.trim()||null,address:$('storeAddress').value.trim()||null,owner_id:user.id,currency_code:'TZS',timezone:'Africa/Dar_es_Salaam'};
+  if(!payload.name)throw new Error('Weka jina la biashara.');
+  const {data,error}=await db.from('stores').insert(payload).select().single();
+  if(error)throw error;
+  store=data;await loadStore();
+ }catch(error){
+  console.error('AMWEMARI store creation failed:',error);
+  message('appMsg',error?.message||'Imeshindikana kufungua biashara. Hakuna taarifa iliyohifadhiwa.',true);
+ }finally{
+  if(submit){submit.disabled=false;submit.textContent=submit.dataset.originalText||'Fungua biashara';}
+ }
+});
 let saleCreditCustomers=[];
 let saleCustomerCacheStoreId='';
 let saleCustomerLoadPromise=null;
