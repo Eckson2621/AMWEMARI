@@ -41,3 +41,25 @@ test("new stores require a current Super Admin-approved trial in UI and database
   assert.ok(migration.includes("a.trial_ends_at > now()"), "database must reject expired trials");
   assert.ok(migration.includes("create policy stores_insert_owner"), "store insert policy must be replaced");
 });
+
+
+test("Super Admin manually approves only confirmed payments and chooses the subscription duration", async () => {
+  const edge = await readFile(new URL("../supabase/functions/amwemari-admin-subscriptions/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261207120000_manual_subscription_period_approval.sql", import.meta.url), "utf8");
+  const start = html.indexOf("async function approveStoreSubscription(storeId,storeName)");
+  const end = html.indexOf("\\nasync function loadSubscription()", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const approve = html.slice(start, end);
+  assert.ok(approve.includes("Mteja amelipa miezi mingapi?"));
+  assert.ok(approve.includes("months<1||months>24"));
+  assert.ok(approve.includes("if(!confirm("), "Super Admin must confirm receipt before activation");
+  assert.ok(approve.includes("subscription_months:months"));
+  assert.ok(edge.includes('const months=body.subscription_months==null?1:Number(body.subscription_months)'));
+  assert.ok(edge.includes('amount:5000*months'));
+  assert.ok(edge.includes('p_duration_months:months'));
+  assert.ok(edge.includes('duration_months:months'));
+  assert.ok(migration.includes("make_interval(months => p_duration_months)"));
+  assert.ok(migration.includes("revoke all on function"));
+  assert.ok(migration.includes("to service_role"));
+});
