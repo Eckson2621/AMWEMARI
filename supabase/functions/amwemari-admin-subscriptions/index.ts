@@ -174,7 +174,7 @@ Deno.serve(async(req:Request)=>{
    if(payErr||!payment)throw payErr||new Error("Imeshindikana kurekodi malipo.");
    const {data:activated,error:activateErr}=await admin.rpc("activate_subscription_payment_for_period",{p_tx_ref:txRef,p_transaction_id:"MANUAL-APPROVAL-"+payment.id,p_paid_at:new Date().toISOString(),p_duration_months:months});
    if(activateErr)throw activateErr;
-   const {error:auditError}=await admin.from("amwemari_admin_audit").insert({target_user_id:store.owner_id,target_store_id:body.store_id,action:"approve_payment",details:{amount:5000,tx_ref:txRef},performed_by:user.id});
+   const {error:auditError}=await admin.from("amwemari_admin_audit").insert({target_user_id:store.owner_id,target_store_id:body.store_id,action:"approve_payment",details:{amount:5000*months,duration_months:months,tx_ref:txRef},performed_by:user.id});
    if(auditError)throw auditError;
    return json({ok:true,activated,duration_months:months,amount:5000*months});
   }
