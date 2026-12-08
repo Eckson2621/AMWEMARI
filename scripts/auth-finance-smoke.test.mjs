@@ -74,7 +74,7 @@ test("Super Admin manually approves only confirmed payments and chooses the subs
 test("Super Admin explicitly grants a bounded trial to a selected new account", async () => {
   const edge = await readFile(new URL("../supabase/functions/amwemari-admin-subscriptions/index.ts", import.meta.url), "utf8");
   const start = html.indexOf("async function grantTrial(userId,storeName)");
-  const end = html.indexOf("\\nfunction escapeHtml", start);
+  const end = html.indexOf("function escapeHtml", start);
   assert.notEqual(start, -1, "Super Admin trial control must exist");
   assert.notEqual(end, -1, "trial control must have a clear function boundary");
   const grant = html.slice(start, end);
