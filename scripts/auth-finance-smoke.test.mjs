@@ -69,3 +69,18 @@ test("Super Admin manually approves only confirmed payments and chooses the subs
   assert.ok(migration.includes("revoke all on function"));
   assert.ok(migration.includes("to service_role"));
 });
+
+
+test("Super Admin explicitly grants a bounded trial to a selected new account", async () => {
+  const edge = await readFile(new URL("../supabase/functions/amwemari-admin-subscriptions/index.ts", import.meta.url), "utf8");
+  const start = html.indexOf("async function grantTrial(userId,storeName)");
+  const end = html.indexOf("\\nfunction escapeHtml", start);
+  assert.notEqual(start, -1, "Super Admin trial control must exist");
+  assert.notEqual(end, -1, "trial control must have a clear function boundary");
+  const grant = html.slice(start, end);
+  assert.ok(grant.includes("if(!isSuperAdmin||!userId)return"), "only Super Admin can start the grant action");
+  assert.ok(grant.includes("days<1||days>365"), "trial duration must be bounded from 1 to 365 days");
+  assert.ok(grant.includes("action:'grant_trial'"), "UI must use the protected grant-trial action");
+  assert.ok(edge.includes('if(body.action==="grant_trial")'), "server must expose the explicit grant action");
+  assert.ok(edge.includes('status:"trial"') && edge.includes("granted_by:user.id"), "server must record trial status and granting administrator");
+});
