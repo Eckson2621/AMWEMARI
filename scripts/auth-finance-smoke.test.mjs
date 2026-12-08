@@ -22,10 +22,19 @@ test("sale synchronization uses an idempotency key and preserves unconfirmed sal
   assert.ok(html.includes("await localDelete('pending_sales',sale.request_id)"));
 });
 
-test("stock purchases require server confirmation before showing success", () => {
-  assert.ok(html.includes("db.rpc('record_purchase_with_funding'"));
-  assert.ok(html.includes("!Number.isFinite(quantityAdded)||quantityAdded<=0"));
-  assert.ok(html.includes("Seva haikurudisha uthibitisho wa stock kuongezwa"));
+test("multi-item stock purchases use one server-confirmed atomic receipt", async () => {
+  assert.ok(html.includes("db.rpc('record_purchase_batch_with_funding'"));
+  assert.ok(html.includes("saved.items.length!==lines.length"));
+  assert.ok(html.includes("Risiti imehifadhiwa kwa bidhaa"));
+  assert.ok(html.includes("lines.length>50"));
+  assert.ok(html.includes("Bidhaa ileile imeongezwa mara mbili"));
+  const migration = await readFile(new URL("../supabase/migrations/20261208150000_add_atomic_multi_item_stock_purchase.sql", import.meta.url), "utf8");
+  const hardening = await readFile(new URL("../supabase/migrations/20261208151000_use_invoker_for_batch_stock_purchase.sql", import.meta.url), "utf8");
+  assert.ok(migration.includes("for v_line in select value from jsonb_array_elements(p_lines)"));
+  assert.ok(migration.includes("public.record_purchase_with_funding("));
+  assert.ok(migration.includes("raise exception"), "any failed line must abort the entire transaction");
+  assert.ok(migration.includes("revoke all") && migration.includes("to authenticated"));
+  assert.ok(hardening.includes("security invoker"), "batch wrapper should not add another exposed SECURITY DEFINER function");
 });
 
 test("missing translation helper cannot crash AMWEMARI workspace boot", () => {
