@@ -40,7 +40,10 @@ test("new stores require a current Super Admin-approved trial in UI and database
   assert.ok(migration.includes("a.status = 'trial'"), "database must require trial status");
   assert.ok(migration.includes("a.trial_ends_at > now()"), "database must reject expired trials");
   assert.ok(migration.includes("create policy stores_insert_owner"), "store insert policy must be replaced");
-  assert.ok(html.includes("Akaunti imepewa siku 14 za majaribio moja kwa moja baada ya usajili"), "signup copy must match automatic trial behavior");
+  assert.ok(html.includes("subiri Super Admin akupatie muda wa majaribio"), "new users must wait for manual Super Admin trial approval");
+  assert.ok(!html.includes("Akaunti imepewa siku 14 za majaribio moja kwa moja baada ya usajili"), "signup must not promise an automatic trial");
+  const approvalMigration = await readFile(new URL("../supabase/migrations/20261208095638_require_super_admin_trial_grant.sql", import.meta.url), "utf8");
+  assert.ok(approvalMigration.includes("drop trigger if exists trg_amwemari_auto_trial_after_signup on auth.users"), "automatic trial trigger must be removed");
   assert.ok(html.includes("Halotel Lipa: 653740570"), "all payment instructions must use the confirmed Halotel number");
   assert.ok(!html.includes("Airtel Lipa: 653740570"), "old payment provider label must not remain");
 });
@@ -65,4 +68,19 @@ test("Super Admin manually approves only confirmed payments and chooses the subs
   assert.ok(migration.includes("make_interval(months => p_duration_months)"));
   assert.ok(migration.includes("revoke all on function"));
   assert.ok(migration.includes("to service_role"));
+});
+
+
+test("Super Admin explicitly grants a bounded trial to a selected new account", async () => {
+  const edge = await readFile(new URL("../supabase/functions/amwemari-admin-subscriptions/index.ts", import.meta.url), "utf8");
+  const start = html.indexOf("async function grantTrial(userId,storeName)");
+  const end = html.indexOf("function escapeHtml", start);
+  assert.notEqual(start, -1, "Super Admin trial control must exist");
+  assert.notEqual(end, -1, "trial control must have a clear function boundary");
+  const grant = html.slice(start, end);
+  assert.ok(grant.includes("if(!isSuperAdmin||!userId)return"), "only Super Admin can start the grant action");
+  assert.ok(grant.includes("days<1||days>365"), "trial duration must be bounded from 1 to 365 days");
+  assert.ok(grant.includes("action:'grant_trial'"), "UI must use the protected grant-trial action");
+  assert.ok(edge.includes('if(body.action==="grant_trial")'), "server must expose the explicit grant action");
+  assert.ok(edge.includes('status:"trial"') && edge.includes("granted_by:user.id"), "server must record trial status and granting administrator");
 });
