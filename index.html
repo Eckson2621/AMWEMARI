@@ -232,11 +232,15 @@
 <section id="purchases" class="page hidden">
  <div class="panel">
   <h2>Rekodi ununuzi wa stock</h2>
+  <div class="panel" style="padding:14px;margin-bottom:12px">
+   <div class="row"><div><strong>Bidhaa kwenye risiti</strong><div class="muted small">Unaweza kuongeza bidhaa nyingi kwenye risiti moja.</div></div><button type="button" class="secondary" id="addPurchaseLine">+ Ongeza bidhaa</button></div>
+   <div id="purchaseLines" style="display:grid;gap:10px;margin-top:12px"></div>
+  </div>
+  <div class="hidden" aria-hidden="true">
+   <select id="purchaseProduct"><option value="">Chagua bidhaa</option></select>
+   <input id="purchasePacks" type="number" value="0"><input id="purchaseLoose" type="number" value="0"><input id="purchasePackCost" type="number" value="0">
+  </div>
   <div class="grid">
-   <div class="field"><label for="purchaseProductOpen">Chagua bidhaa</label><button type="button" id="purchaseProductOpen" class="secondary" aria-haspopup="dialog" aria-controls="purchaseProductPicker" style="width:100%;text-align:left;background:#ea580c;color:#fff;border:1px solid #c2410c;min-height:48px">Chagua bidhaa ▾</button><select id="purchaseProduct" aria-hidden="true" tabindex="-1" style="display:none"><option value="">Chagua bidhaa</option></select><small id="purchaseProductCount" class="muted small">Bidhaa zote za biashara zitaonekana hapa.</small></div>
-   <div class="field"><label>Katoni/vifungashio ulivyonunua</label><input id="purchasePacks" type="number" min="0" step="1" value="0"></div>
-   <div class="field"><label>Vipande vya ziada vilivyonunuliwa</label><input id="purchaseLoose" type="number" min="0" step="1" value="0"></div>
-   <div class="field"><label>Bei ya kifungashio kimoja (TZS)</label><input id="purchasePackCost" type="number" min="0" step=".01"></div>
    <div class="field"><label>Tarehe ya ununuzi</label><input id="purchaseDate" type="date" required></div>
    <div class="field"><label>Chanzo cha fedha za ununuzi</label><select id="purchaseFundingSource"><option value="business_cash">Fedha zilizopo kwenye biashara (ikiwemo mauzo yaliyopokelewa)</option><option value="owner_capital">Pesa mpya ninazoongeza binafsi</option><option value="business_loan">Mkopo wa biashara</option><option value="supplier_credit">Mkopo wa kutoka kwa supplier</option></select></div>
    <div class="field" id="purchaseMethodField"><label>Njia ya malipo</label><select id="purchaseMethod"><option value="cash">Taslimu</option><option value="mobile_money">Mobile money</option><option value="bank">Benki</option><option value="card">Kadi</option></select></div>
@@ -1198,6 +1202,7 @@ function renderProductsForFastAccess(){
  $('productsTable').innerHTML=productsTable();
  syncProductSelect('saleProduct',products,true);
  syncProductSelect('purchaseProduct',products,false);
+ renderPurchaseLines();
  updateSalePrice();
 }
 
@@ -1797,13 +1802,31 @@ function updatePurchaseFundingFields(){
  $('purchaseLoanDueField').classList.toggle('hidden',!needsLender);
  $('purchaseMethodField').classList.toggle('hidden',needsLender);
 }
-function updatePurchasePreview(){
- const p=products.find(x=>x.id===$('purchaseProduct').value);
- if(!p){$('purchasePreview').textContent='Sajili bidhaa kwanza.';return}
- const packs=Number($('purchasePacks').value||0),loose=Number($('purchaseLoose').value||0),units=Number(p.units_per_pack||1),packCost=Number($('purchasePackCost').value||0);
- const qty=packs*units+loose,total=(packs*packCost)+(loose*(packCost/units));
- $('purchasePreview').textContent=packs+' '+(p.pack_name||'pack')+' × '+units+' + '+loose+' '+(p.base_unit||'kipande')+' za ziada = '+qty+' '+(p.base_unit||'kipande')+' zitaongezwa kwenye stock. Gharama yote: '+money(total)+'.';
+function addPurchaseLine(){
+ const host=$('purchaseLines');if(!host)return;
+ const row=document.createElement('div');row.dataset.purchaseLine='1';row.style.cssText='border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px';
+ row.innerHTML='<div class="row"><strong>Bidhaa</strong><button type="button" class="secondary" data-remove-line>Ondoa</button></div><div class="field"><label>Chagua bidhaa</label><select data-line-product required style="width:100%;padding:11px;border:1px solid var(--line);border-radius:8px"><option value="">Chagua bidhaa</option></select></div><div class="grid"><div class="field"><label>Vifungashio</label><input data-line-packs type="number" min="0" step="1" value="0"></div><div class="field"><label>Vipande vya ziada</label><input data-line-loose type="number" min="0" step="1" value="0"></div><div class="field"><label>Bei ya kifungashio (TZS)</label><input data-line-cost type="number" min="0" step=".01" value="0"></div></div><div class="muted small" data-line-summary>Chagua bidhaa na uweke kiasi.</div>';
+ host.appendChild(row);
+ const select=row.querySelector('[data-line-product]');
+ select.innerHTML='<option value="">Chagua bidhaa</option>'+(products||[]).filter(p=>p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+ select.addEventListener('change',()=>{const product=products.find(p=>String(p.id)===String(select.value));row.querySelector('[data-line-cost]').value=String(product?.purchase_pack_price||0);updatePurchasePreview()});
+ row.querySelectorAll('input').forEach(input=>input.addEventListener('input',updatePurchasePreview));
+ row.querySelector('[data-remove-line]').addEventListener('click',()=>{if(host.children.length===1){message('appMsg','Risiti lazima iwe na angalau bidhaa moja.',true);return}row.remove();updatePurchasePreview()});
+ updatePurchasePreview();
 }
+function renderPurchaseLines(){
+ const host=$('purchaseLines');if(!host)return;
+ if(!host.children.length)addPurchaseLine();
+ const active=(products||[]).filter(p=>p.is_active!==false);
+ host.querySelectorAll('[data-line-product]').forEach(select=>{const current=select.value;select.innerHTML='<option value="">Chagua bidhaa</option>'+active.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');if(active.some(p=>String(p.id)===String(current)))select.value=current;});
+ updatePurchasePreview();
+}
+function updatePurchasePreview(){
+ const rows=[...($('purchaseLines')?.querySelectorAll('[data-purchase-line]')||[])];let count=0,qty=0,total=0,invalid=false;
+ rows.forEach(row=>{const p=products.find(x=>String(x.id)===String(row.querySelector('[data-line-product]')?.value));const packs=Number(row.querySelector('[data-line-packs]')?.value),loose=Number(row.querySelector('[data-line-loose]')?.value),cost=Number(row.querySelector('[data-line-cost]')?.value);if(!p){invalid=true;return}const units=Number(p.units_per_pack||1);count++;qty+=packs*units+loose;total+=packs*cost+loose*(cost/units);row.querySelector('[data-line-summary]').textContent=(packs*units+loose)+' '+(p.base_unit||'vipande')+' vitaongezwa · Gharama '+money(packs*cost+loose*(cost/units));});
+ $('purchasePreview').textContent=invalid||!count?'Chagua bidhaa kwenye kila mstari na weka kiasi.':count+' bidhaa · Jumla ya vipande '+qty+' · Gharama yote: '+money(total)+'.';
+}
+$('addPurchaseLine')?.addEventListener('click',addPurchaseLine);
 let purchaseSaveInProgress=false;
 async function recordPurchase(){
  if(purchaseSaveInProgress)return;
@@ -1811,37 +1834,28 @@ async function recordPurchase(){
  if(!user?.id){message('appMsg','Akaunti haijapakiwa. Ingia tena kisha ujaribu kuhifadhi.',true);return}
  if(!store?.id){try{await ensureSaleStoreLoaded()}catch(storeError){message('appMsg','Biashara haijapakiwa: '+(storeError?.message||storeError),true);return}}
  if(!store?.id){message('appMsg','Biashara haijapakiwa. Fungua biashara yako kisha ujaribu tena.',true);return}
- const selectedId=String($('purchaseProduct')?.value||'').trim();
- const packs=Number($('purchasePacks')?.value),loose=Number($('purchaseLoose')?.value),packCost=Number($('purchasePackCost')?.value);
+ const rows=[...($('purchaseLines')?.querySelectorAll('[data-purchase-line]')||[])];
  const date=$('purchaseDate')?.value,source=$('purchaseFundingSource')?.value,method=$('purchaseMethod')?.value;
  const lender=$('purchaseLenderName')?.value.trim()||null,dueDate=$('purchaseLoanDueDate')?.value||null;
- if(!selectedId||!Number.isInteger(packs)||packs<0||!Number.isInteger(loose)||loose<0||(packs===0&&loose===0)||!Number.isFinite(packCost)||packCost<=0||!date){
-  message('appMsg','Weka bidhaa, idadi ya vifungashio/vipande, bei ya kununua na tarehe sahihi.',true);return;
- }
+ const lines=rows.map(row=>({product_id:String(row.querySelector('[data-line-product]')?.value||''),package_quantity:Number(row.querySelector('[data-line-packs]')?.value),loose_units:Number(row.querySelector('[data-line-loose]')?.value),package_cost:Number(row.querySelector('[data-line-cost]')?.value)}));
+ if(!date||!lines.length||lines.some(line=>!line.product_id||!Number.isInteger(line.package_quantity)||line.package_quantity<0||!Number.isInteger(line.loose_units)||line.loose_units<0||(line.package_quantity===0&&line.loose_units===0)||!Number.isFinite(line.package_cost)||line.package_cost<=0)){message('appMsg','Kila bidhaa lazima iwe na bidhaa iliyochaguliwa, idadi sahihi na bei zaidi ya sifuri.',true);return}
+ if(new Set(lines.map(line=>line.product_id)).size!==lines.length){message('appMsg','Bidhaa ileile imeongezwa mara mbili. Iweke kwenye mstari mmoja tu.',true);return}
+ if(lines.length>50){message('appMsg','Risiti moja haiwezi kuzidi bidhaa 50.',true);return}
  if(!['business_cash','owner_capital','business_loan','supplier_credit'].includes(source)){message('appMsg','Chagua chanzo sahihi cha fedha za ununuzi.',true);return}
  if((source==='business_loan'||source==='supplier_credit')&&!lender){message('appMsg','Weka jina la aliyekukopesha au supplier.',true);return}
  if((source==='business_cash'||source==='owner_capital')&&!['cash','mobile_money','bank','card'].includes(method)){message('appMsg','Chagua njia sahihi ya malipo.',true);return}
  const btn=document.querySelector('#purchases button[onclick="recordPurchase()"]');
  purchaseSaveInProgress=true;if(btn){btn.disabled=true;btn.textContent='Inahifadhi...'}
  try{
-  // Re-read the selected product from the active business immediately before saving.
-  // This avoids submitting an old product id from a stale picker/cache.
-  const {data:p,error:productError}=await db.from('products').select('id,store_id,name,base_unit,pack_name,units_per_pack,is_active').eq('id',selectedId).eq('store_id',store.id).eq('is_active',true).single();
-  if(productError)throw new Error('Bidhaa haijathibitishwa kwenye biashara hii: '+productError.message);
-  if(!p||!Number(p.units_per_pack)||Number(p.units_per_pack)<=0)throw new Error('Bidhaa haipo au idadi ya vipande kwa kifungashio si sahihi.');
-  const {data,error}=await db.rpc('record_purchase_with_funding',{
-   p_store_id:store.id,p_product_id:p.id,p_package_quantity:packs,p_loose_units:loose,
-   p_package_cost:packCost,p_purchase_date:date,p_note:'Ununuzi wa stock',
-   p_funding_source:source,p_payment_method:method,p_lender_name:lender,p_loan_due_date:dueDate
-  });
+  const {data,error}=await db.rpc('record_purchase_batch_with_funding',{p_store_id:store.id,p_lines:lines,p_purchase_date:date,p_funding_source:source,p_payment_method:method,p_lender_name:lender,p_loan_due_date:dueDate});
   if(error)throw error;
   const saved=Array.isArray(data)?data[0]:data;
-  const quantityAdded=Number(saved?.quantity_added);
-  if(!saved||!Number.isFinite(quantityAdded)||quantityAdded<=0)throw new Error('Seva haikurudisha uthibitisho wa stock kuongezwa. Hakuna ujumbe wa mafanikio uliotolewa; kagua historia ya ununuzi kabla ya kujaribu tena.');
-  $('purchasePacks').value='0';$('purchaseLoose').value='0';$('purchaseLenderName').value='';$('purchaseLoanDueDate').value='';
+  if(!saved||!Array.isArray(saved.items)||saved.items.length!==lines.length)throw new Error('Seva haikurudisha uthibitisho kamili wa risiti. Kagua historia ya ununuzi kabla ya kujaribu tena.');
+  $('purchaseLenderName').value='';$('purchaseLoanDueDate').value='';
   await refreshAll();
+  $('purchaseLines').innerHTML='';addPurchaseLine();
   const sourceLabel={business_cash:'Fedha za biashara',owner_capital:'Mtaji binafsi (umerekodiwa)',business_loan:'Mkopo wa biashara (umerekodiwa)',supplier_credit:'Deni la supplier (limerekodiwa)'}[source];
-  message('appMsg','Ununuzi umehifadhiwa. Stock imeongezeka kwa '+quantityAdded+' '+(p.base_unit||'vipande')+'. Chanzo: '+sourceLabel+'.');
+  message('appMsg','Risiti imehifadhiwa kwa bidhaa '+saved.items.length+'. Jumla ya stock: '+saved.total_quantity_added+' vipande; gharama: '+money(saved.total_cost)+'. Chanzo: '+sourceLabel+'.');
  }catch(error){
   console.error('AMWEMARI purchase save failed:',error);
   const detail=[error?.message,error?.details,error?.hint,error?.code].filter(Boolean).join(' · ');
