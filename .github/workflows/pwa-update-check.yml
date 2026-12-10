@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/manual-user-approved-updates-20261127
+      - preview/amwemari-two-version-cache-retention-20261202
   pull_request:
     branches:
       - main
@@ -29,7 +30,8 @@ jobs:
           HTML_FILE: "index.html"
         run: |
           node --check "$SW_FILE"
-          node -e 'const fs=require("fs"),vm=require("vm"),s=fs.readFileSync(process.env.SW_FILE,"utf8"),a=s.indexOf("function cacheVersion("),b=s.indexOf("function openVersionDb(",a);if(a<0||b<0)throw Error("Cache version helpers missing");const c={};vm.runInNewContext(s.slice(a,b)+";result=[newestCache([\"app-v9\",\"app-v11\",\"app-v10\"]),previousCache([\"app-v9\",\"app-v10\"],\"app-v11\"),previousCache([\"app-v8\"],\"app-v9\")]",c);if(c.result.join("|")!=="app-v11|app-v10|app-v8")throw Error("Cache ordering/rollback selection failed: "+c.result);'
+          node -e 'const fs=require("fs"),s=fs.readFileSync(process.env.SW_FILE,"utf8"),a=s.indexOf("addEventListener"),i=s.indexOf("install",a),b=s.indexOf("addEventListener",i+7);if(a<0||i<0||b<0||s.slice(a,b).includes("skipWaiting"))throw Error("Service worker install must wait for explicit user approval.");'
+          node -e 'const fs=require("fs"),vm=require("vm"),s=fs.readFileSync(process.env.SW_FILE,"utf8"),a=s.indexOf("function cacheVersion("),b=s.indexOf("function openVersionDb(",a);if(a<0||b<0)throw Error("Cache version helpers missing");const c={CACHE_PREFIX:"amwemari-shell-"};vm.runInNewContext(s.slice(a,b)+";result={ordering:[newestCache([\"app-v9\",\"app-v11\",\"app-v10\"]),previousCache([\"app-v9\",\"app-v10\"],\"app-v11\"),previousCache([\"app-v8\"],\"app-v9\")],remove:cacheNamesToDelete([\"amwemari-shell-v1\",\"amwemari-shell-v2\",\"amwemari-shell-v3\",\"amwemari-shell-v4\",\"other-cache\"],\"amwemari-shell-v2\",\"amwemari-shell-v4\")}",c);if(c.result.ordering.join("|")!=="app-v11|app-v10|app-v8"||c.result.remove.join("|")!=="amwemari-shell-v1|amwemari-shell-v3")throw Error("Cache ordering/2-version retention failed: "+JSON.stringify(c.result));'
           node --check "$PWA_FILE"
           node -e 'const fs=require("fs");const h=fs.readFileSync(process.env.HTML_FILE,"utf8");const i=h.indexOf("GET_VERSION_STATE");if(i<0)process.exit(1);const a=h.lastIndexOf("<script",i);const b=h.indexOf("</script>",i);if(a<0||b<0)process.exit(1);fs.writeFileSync("/tmp/pwa-update-inline.js",h.slice(h.indexOf(">",a)+1,b));'
           node --check /tmp/pwa-update-inline.js
@@ -37,10 +39,9 @@ jobs:
           grep -q 'GET_VERSION_STATE' "$SW_FILE"
           grep -q 'eam-pwa-version-control' "$SW_FILE"
           grep -q 'ROLLBACK_TO_PREVIOUS' "$SW_FILE"
-          if grep -q 'caches.delete' "$SW_FILE"; then
-            echo "Old version caches must be retained."
-            exit 1
-          fi
+          grep -q 'cacheNamesToDelete' "$SW_FILE"
+          grep -q 'pruneVersionCaches' "$SW_FILE"
+          grep -q 'self.skipWaiting' "$SW_FILE"
           grep -q 'APPROVE_UPDATE' "$HTML_FILE"
           grep -q 'GET_VERSION_STATE' "$HTML_FILE"
           grep -q 'release_list' "$HTML_FILE"
