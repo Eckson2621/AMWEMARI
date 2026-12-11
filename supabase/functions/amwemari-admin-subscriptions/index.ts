@@ -52,7 +52,23 @@ Deno.serve(async(req:Request)=>{
    if(active)return json({pending:false,access_status:"active",subscription_ends_at:active.ends_at||null});
    const {data:accessRows,error:accessError}=await admin.from("amwemari_account_access").select("*").in("user_id",ownerIds).order("updated_at",{ascending:false});
    if(accessError)throw accessError;
-   const access=(accessRows||[]).find((a:any)=>a.status==="trial"&&a.trial_ends_at&&new Date(a.trial_ends_at)>new Date())||(accessRows||[]).find((a:any)=>a.status==="trial")||(accessRows||[])[0]||null;
+   let access=(accessRows||[]).find((a:any)=>a.status==="trial"&&a.trial_ends_at&&new Date(a.trial_ends_at)>new Date())||(accessRows||[]).find((a:any)=>a.status==="trial")||(accessRows||[])[0]||null;
+   // Automatically start one 14-day trial for a newly registered owner on first verified login.
+   // Never grant a trial to a staff member merely because their store owner has no access row.
+   const isStaffMember=!(ownedStores||[]).length && accessStores.length>0;
+   if(!access&&!isStaffMember){
+    const trialStart=new Date();
+    const trialEnd=new Date(trialStart.getTime()+14*24*60*60*1000);
+    const newTrial={user_id:user.id,status:"trial",trial_starts_at:trialStart.toISOString(),trial_ends_at:trialEnd.toISOString(),trial_days:14,note:"Automatic 14-day registration trial",granted_by:null,updated_at:trialStart.toISOString()};
+    const {error:trialInsertError}=await admin.from("amwemari_account_access").insert(newTrial);
+    if(trialInsertError && trialInsertError.code!=="23505")throw trialInsertError;
+    if(!trialInsertError)access=newTrial;
+    else{
+     const {data:latestAccess,error:latestAccessError}=await admin.from("amwemari_account_access").select("*").eq("user_id",user.id).maybeSingle();
+     if(latestAccessError)throw latestAccessError;
+     access=latestAccess;
+    }
+   }
    if(access?.status==="trial"&&access.trial_ends_at&&new Date(access.trial_ends_at)>new Date()){
     return json({pending:false,access_status:"trial",trial_starts_at:access.trial_starts_at,trial_ends_at:access.trial_ends_at,trial_days:access.trial_days});
    }
