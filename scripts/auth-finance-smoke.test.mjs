@@ -93,3 +93,10 @@ test("Super Admin explicitly grants a bounded trial to a selected new account", 
   assert.ok(edge.includes('if(body.action==="grant_trial")'), "server must expose the explicit grant action");
   assert.ok(edge.includes('status:"trial"') && edge.includes("granted_by:user.id"), "server must record trial status and granting administrator");
 });
+
+test("signup exposes resend-confirmation and auth form errors stay visible", () => {
+  assert.ok(html.includes("$('resendConfirmationBtn').classList.remove('hidden')"), "resend confirmation must be available after signup too");
+  assert.ok(html.includes("type:'signup'"), "resend action must request signup confirmation");
+  assert.ok(html.includes("const target=$('authView').classList.contains('hidden')?'appMsg':'authMsg';message(target,error?.message"), "login and signup errors must be shown directly, not mistaken for boot failures");
+  assert.ok(html.includes("Imeshindikana kuingia kama mfanyakazi. Jaribu tena."), "staff login must show its own error");
+});
