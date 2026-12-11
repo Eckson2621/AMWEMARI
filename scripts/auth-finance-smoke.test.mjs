@@ -49,12 +49,15 @@ test("new stores require a current Super Admin-approved trial in UI and database
   assert.ok(migration.includes("a.status = 'trial'"), "database must require trial status");
   assert.ok(migration.includes("a.trial_ends_at > now()"), "database must reject expired trials");
   assert.ok(migration.includes("create policy stores_insert_owner"), "store insert policy must be replaced");
-  assert.ok(html.includes("subiri Super Admin akupatie muda wa majaribio"), "new users must wait for manual Super Admin trial approval");
-  assert.ok(!html.includes("Akaunti imepewa siku 14 za majaribio moja kwa moja baada ya usajili"), "signup must not promise an automatic trial");
+  const edge = await readFile(new URL("../supabase/functions/amwemari-admin-subscriptions/index.ts", import.meta.url), "utf8");
+  assert.ok(edge.includes("Automatic 14-day registration trial"), "backend must create an automatic 14-day trial for new owners");
+  assert.ok(edge.includes("trialStart.getTime()+14*24*60*60*1000"), "automatic trial must last exactly 14 days");
+  assert.ok(edge.includes("const isStaffMember=!(ownedStores||[]).length && accessStores.length>0"), "staff accounts must not receive an owner's trial");
+  assert.ok(html.includes("siku 14 za majaribio moja kwa moja"), "signup must explain the automatic trial");
   const approvalMigration = await readFile(new URL("../supabase/migrations/20261208095638_require_super_admin_trial_grant.sql", import.meta.url), "utf8");
-  assert.ok(approvalMigration.includes("drop trigger if exists trg_amwemari_auto_trial_after_signup on auth.users"), "automatic trial trigger must be removed");
-  assert.ok(html.includes("Halotel Lipa: 653740570"), "all payment instructions must use the confirmed Halotel number");
-  assert.ok(!html.includes("Airtel Lipa: 653740570"), "old payment provider label must not remain");
+  assert.ok(approvalMigration.includes("drop trigger if exists trg_amwemari_auto_trial_after_signup on auth.users"), "automatic trigger remains disabled; trial is granted safely on first verified login");
+  assert.ok(html.includes("Airtel Lipa: 653740570"), "subscription payment instructions must use Airtel");
+  assert.ok(!html.includes("Halotel Lipa: 653740570"), "old Halotel payment label must not remain");
 });
 
 
