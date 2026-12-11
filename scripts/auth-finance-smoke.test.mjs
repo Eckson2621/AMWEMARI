@@ -100,3 +100,9 @@ test("signup exposes resend-confirmation and auth form errors stay visible", () 
   assert.ok(html.includes("const target=$('authView').classList.contains('hidden')?'appMsg':'authMsg';message(target,error?.message"), "login and signup errors must be shown directly, not mistaken for boot failures");
   assert.ok(html.includes("Imeshindikana kuingia kama mfanyakazi. Jaribu tena."), "staff login must show its own error");
 });
+
+test("AMWEMARI new verified owners receive an automatic 14-day trial", () => {
+  assert.ok(html.includes("siku 14 za majaribio moja kwa moja"), "signup must explain automatic 14-day trial");
+  assert.ok(html.includes("Airtel Lipa: 653740570"), "subscription payment contact must be Airtel");
+  assert.ok(!html.includes("Halotel Lipa: 653740570"), "old Halotel payment label must not remain");
+});
