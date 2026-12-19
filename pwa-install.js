@@ -2,6 +2,21 @@
   const APP_NAME = "AMWEMARI";
   const ACCENT = "#f97316";
   const BG = "#10243a";
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    const action = document.getElementById('pwa-install-action');
+    if (action) action.textContent = 'Install App · Sakinisha';
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    const panel = document.getElementById('pwa-install-panel');
+    if (panel) {
+      panel.innerHTML = '<strong>' + APP_NAME + ' imewekwa kwenye kifaa chako.</strong>';
+      window.setTimeout(() => panel.remove(), 3500);
+    }
+  });
   const boot = () => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(registration => {
@@ -40,24 +55,24 @@
       <button type="button" class="pwa-install-btn" id="pwa-install-action">Install App · Sakinisha</button>
       <div class="pwa-install-help" id="pwa-install-help"></div>`;
     document.body.appendChild(panel);
-    let installPrompt = null;
     const action = panel.querySelector('#pwa-install-action');
     const help = panel.querySelector('#pwa-install-help');
-    window.addEventListener('beforeinstallprompt', event => {
-      event.preventDefault();
-      installPrompt = event;
-      action.textContent = 'Install App · Sakinisha';
-    });
-    window.addEventListener('appinstalled', () => {
-      panel.innerHTML = '<strong>' + APP_NAME + ' imewekwa kwenye kifaa chako.</strong>';
-      setTimeout(() => panel.remove(), 3500);
-    });
+    if (installPrompt) action.textContent = 'Install App · Sakinisha';
     action.addEventListener('click', async () => {
       if (installPrompt) {
-        installPrompt.prompt();
-        const result = await installPrompt.userChoice;
+        const promptEvent = installPrompt;
         installPrompt = null;
-        if (result && result.outcome === 'accepted') action.textContent = 'Inasakinishwa…';
+        try {
+          await promptEvent.prompt();
+          const result = await promptEvent.userChoice;
+          if (result && result.outcome === 'accepted') action.textContent = 'Inasakinishwa…';
+          else action.textContent = 'Jaribu tena · Sakinisha';
+        } catch (error) {
+          console.warn(APP_NAME + ' install prompt:', error);
+          action.textContent = 'Jaribu tena · Sakinisha';
+          help.classList.add('open');
+          help.textContent = 'Chrome haikukamilisha usakinishaji. Fungua menyu ya nukta tatu (⋮), kisha chagua Install app au Add to Home screen.';
+        }
         return;
       }
       help.classList.toggle('open');

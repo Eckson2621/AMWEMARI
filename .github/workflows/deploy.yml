@@ -35,7 +35,7 @@ jobs:
           grep -q "createClient" supabase.js
           echo "Vendored Supabase SDK: $(wc -c < supabase.js) bytes"
       - name: Run regression tests before deployment
-        run: node --test scripts/center-activity.test.mjs scripts/auth-finance-smoke.test.mjs scripts/notifications.test.mjs
+        run: node --test scripts/center-activity.test.mjs scripts/auth-finance-smoke.test.mjs scripts/notifications.test.mjs scripts/deployment-integrity.test.mjs
       - name: Verify Cloudflare credentials
         shell: bash
         run: |

@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+const read = (path) => readFile(new URL(path, root), "utf8");
+
+test("AMWEMARI PWA manifest declares installable PNG and WebP icons", async () => {
+  const manifest = JSON.parse(await read("manifest.json"));
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.scope, "/");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.some((icon) => icon.src === "/icons/app-icon.png" && icon.sizes === "192x192" && icon.type === "image/png"));
+  assert.ok(manifest.icons.some((icon) => icon.src === "/icons/app-icon.webp" && icon.sizes === "192x192" && icon.type === "image/webp"));
+});
+
+test("PWA install prompt is captured before the install panel is rendered", async () => {
+  const script = await read("pwa-install.js");
+  const eventAt = script.indexOf("window.addEventListener('beforeinstallprompt'");
+  const bootAt = script.indexOf("const boot = () =>");
+  assert.ok(eventAt >= 0 && bootAt > eventAt, "install prompt listener must be registered before boot");
+  assert.ok(script.includes("const promptEvent = installPrompt"));
+  assert.ok(script.includes("window.addEventListener('appinstalled'"));
+});
+
+test("all deployed AMWEMARI Edge Functions have tracked source", async () => {
+  const names = [
+    "amwemari-create-subscription-payment",
+    "amwemari-cyber-admin",
+    "staff-auth",
+    "amwemari-admin-subscriptions",
+    "amwemari-flutterwave-webhook",
+    "amwemari-verify-subscription-payment",
+  ];
+  for (const name of names) {
+    const source = await read("supabase/functions/" + name + "/index.ts");
+    assert.ok(source.includes("Deno.serve"), name + " must have an Edge Runtime handler");
+  }
+});
+
+test("Supabase function deployment preserves the existing JWT verification policy", async () => {
+  const config = await read("supabase/config.toml");
+  assert.match(config, /\[functions\.staff-auth\][\s\S]*?verify_jwt = false/);
+  assert.match(config, /\[functions\.amwemari-flutterwave-webhook\][\s\S]*?verify_jwt = false/);
+  const workflow = await read(".github/workflows/deploy-supabase-functions.yml");
+  assert.match(workflow, /branches:\s*\[main\]/);
+  assert.match(workflow, /SUPABASE_ACCESS_TOKEN/);
+  assert.match(workflow, /functions deploy/);
+});
