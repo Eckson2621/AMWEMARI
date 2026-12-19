@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><title>AMWEMARI</title><image width="512" height="512" href="app-icon.webp"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>AMWEMARI</title>
+<rect width="512" height="512" rx="112" fill="#10243a"/>
+<path d="M88 174h336l-28 232H116z" fill="#f97316"/>
+<path d="M122 174l44-62h180l44 62" fill="none" stroke="#fff" stroke-width="25" stroke-linejoin="round"/>
+<path d="M164 224v132M256 224v132M348 224v132" stroke="#10243a" stroke-width="28" stroke-linecap="round"/>
+<path d="M145 406h222" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+</svg>
