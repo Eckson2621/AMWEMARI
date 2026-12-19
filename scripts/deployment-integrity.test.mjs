@@ -14,8 +14,10 @@ test("AMWEMARI PWA manifest declares installable PNG and WebP icons", async () =
   assert.ok(manifest.icons.some((icon) => icon.src === "/icons/app-icon.webp" && icon.sizes === "192x192" && icon.type === "image/webp"));
   assert.ok(manifest.icons.some((icon) => icon.src === "/icons/icon.svg" && icon.sizes === "512x512" && icon.type === "image/svg+xml"));
   const html = await read("index.html");
-  assert.ok(html.includes('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>'));
-  assert.ok(!html.includes('<script src="/supabase.js"></script>'));
+  assert.ok(html.includes('<script src="/supabase.js"></script>'));
+  const deployWorkflow = await read(".github/workflows/deploy.yml");
+  assert.match(deployWorkflow, /Vendor pinned Supabase browser SDK/);
+  assert.match(deployWorkflow, /dist\/umd\/supabase\.js/);
 });
 
 test("PWA install prompt is captured before the install panel is rendered", async () => {
