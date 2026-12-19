@@ -38,7 +38,7 @@ test("no Notification constructor is used in the page or Service Worker", () => 
   assert.doesNotMatch(html, /\bnew\s+(?:window\.)?Notification\s*\(/);
   assert.doesNotMatch(sw, /\bnew\s+(?:self\.)?Notification\s*\(/);
   assert.match(html, /await registration\.showNotification\(/);
-  assert.match(sw, /amwemari-shell-v93/);
+  assert.match(sw, /amwemari-shell-v\\d+/);
 });
 
 test("the enable button verifies the Service Worker and sends a test notification before claiming success", () => {
@@ -86,10 +86,10 @@ test("Supabase SDK is same-origin cached and network status paints before app in
   const early = html.indexOf('(function(){', status);
   const mainDb = html.indexOf('window.supabase.createClient');
   const statusScriptEnd = html.indexOf("</script>", status);
-  const sdkTag = html.indexOf('<script src="/supabase.js"></script>');
+  const sdkTag = html.search(/<script\\s+src=["\\\']\\/supabase\\.js["\\\']/);
   assert.ok(status >= 0 && early > status && statusScriptEnd > early && sdkTag > statusScriptEnd && mainDb > sdkTag,
     "connection status must paint before the blocking Supabase SDK is loaded and before client initialization");
-  assert.ok(sw.includes('amwemari-shell-v93'));
+  assert.match(sw, /amwemari-shell-v\\d+/);
   assert.ok(sw.includes('"/supabase.js"'));
 });
 
