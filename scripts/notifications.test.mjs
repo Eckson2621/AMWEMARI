@@ -80,7 +80,7 @@ test("PWA update check waits for updatefound before falling back to the old acti
 
 
 test("Supabase SDK is same-origin cached and network status paints before app initialization", () => {
-  assert.ok(html.includes('<script src="/supabase.js"></script>'));
+  assert.ok(html.includes('src="/supabase.js"') && html.includes('@supabase/supabase-js@2.119.0/dist/umd/supabase.js'));
   assert.ok(!html.includes("https://unpkg.com/@supabase/supabase-js"));
   const status = html.indexOf('id="connectionStatus"');
   const early = html.indexOf('(function(){', status);
