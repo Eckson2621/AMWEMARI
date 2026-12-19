@@ -86,7 +86,7 @@ test("Supabase SDK is same-origin cached and network status paints before app in
   const early = html.indexOf('(function(){', status);
   const mainDb = html.indexOf('window.supabase.createClient');
   const statusScriptEnd = html.indexOf("</script>", status);
-  const sdkTag = html.search(/<script\s+src=["\']\/supabase\.js["\']/);
+  const sdkTag = html.indexOf('<script src="/supabase.js"');
   assert.ok(status >= 0 && early > status && statusScriptEnd > early && sdkTag > statusScriptEnd && mainDb > sdkTag,
     "connection status must paint before the blocking Supabase SDK is loaded and before client initialization");
   assert.match(sw, /amwemari-shell-v\d+/);
