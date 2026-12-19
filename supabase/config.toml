@@ -1,0 +1,7 @@
+project_id = "eevexpjcyadcjjziwesb"
+
+[functions.staff-auth]
+verify_jwt = false
+
+[functions.amwemari-flutterwave-webhook]
+verify_jwt = false
