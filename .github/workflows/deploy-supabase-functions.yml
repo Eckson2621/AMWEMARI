@@ -40,4 +40,4 @@ jobs:
       - name: Run deployment integrity tests
         run: node --test scripts/deployment-integrity.test.mjs
       - name: Deploy all tracked AMWEMARI Edge Functions
-        run: npx --yes supabase@latest functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+        run: npx --yes supabase@latest functions deploy --project-ref "$SUPABASE_PROJECT_REF" --yes
