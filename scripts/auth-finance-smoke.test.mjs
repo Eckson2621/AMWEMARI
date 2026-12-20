@@ -109,3 +109,56 @@ test("AMWEMARI new verified owners receive an automatic 14-day trial", () => {
   assert.ok(html.includes("Airtel Lipa: 653740570"), "subscription payment contact must be Airtel");
   assert.ok(!html.includes("Halotel Lipa: 653740570"), "old Halotel payment label must not remain");
 });
+
+
+test("owner login and signup forms are wired to Supabase Auth and always restore the correct view", () => {
+  const handlerStart = html.indexOf("$('authForm').addEventListener('submit'");
+  const handlerEnd = html.indexOf("\nasync function resendConfirmation()", handlerStart);
+  assert.notEqual(handlerStart, -1, "owner auth form must have a submit handler");
+  assert.notEqual(handlerEnd, -1, "owner auth handler must end before resend handler");
+  const handler = html.slice(handlerStart, handlerEnd);
+  assert.ok(handler.includes("db.auth.signInWithPassword({email,password})"), "login must use Supabase password auth");
+  assert.ok(handler.includes("db.auth.signUp({email,password,options:{data:{full_name:fullName}}})"), "signup must submit the user's full name");
+  assert.ok(handler.includes("if(!res.data.session)"), "signup must handle email-confirmation mode without pretending a session exists");
+  assert.ok(handler.includes("await boot()"), "successful authentication must enter the app boot flow");
+  assert.ok(handler.includes("finally{btn.disabled=false"), "auth submit button must recover after success or failure");
+  assert.ok(handler.includes("const target=$('authView').classList.contains('hidden')?'appMsg':'authMsg'"), "auth failures must be shown in the visible view");
+});
+
+test("staff login exchanges credentials for a Supabase session without exposing tokens in the UI", () => {
+  const start = html.indexOf("$('staffLoginForm').addEventListener('submit'");
+  const end = html.indexOf("\nasync function signOut()", start);
+  assert.notEqual(start, -1, "staff login form must have a submit handler");
+  assert.notEqual(end, -1, "staff login handler must end before signOut");
+  const handler = html.slice(start, end);
+  assert.ok(handler.includes("fetch(STAFF_AUTH_URL"), "staff login must call the dedicated Edge Function");
+  assert.ok(handler.includes("action:'login'"), "staff login must use the login action");
+  assert.ok(handler.includes("if(!d.access_token||!d.refresh_token)"), "staff login must reject incomplete token responses");
+  assert.ok(handler.includes("db.auth.setSession({access_token:d.access_token,refresh_token:d.refresh_token})"), "staff tokens must be installed through Supabase Auth");
+  assert.ok(handler.includes("await boot()"), "staff login must enter the same app boot flow");
+  assert.ok(handler.includes("finally{btn.disabled=false"), "staff login button must recover after failure");
+  assert.ok(!handler.includes("console.log(") && !handler.includes("console.info("), "staff credentials and tokens must not be logged");
+});
+
+test("staff Edge Function protects owner actions and rate-limits public password login", async () => {
+  const edge = await readFile(new URL("../supabase/functions/staff-auth/index.ts", import.meta.url), "utf8");
+  const loginStart = edge.indexOf('if(action==="login")');
+  const ownerStart = edge.indexOf('if(action==="create_staff"||action==="list_staff"||action==="remove_staff")');
+  assert.ok(loginStart >= 0 && ownerStart > loginStart, "login and owner action routes must remain separate");
+  const login = edge.slice(loginStart, ownerStart);
+  const owner = edge.slice(ownerStart);
+  assert.ok(login.includes("staff_login_allowed"), "public login must pass through server-side rate limiting");
+  assert.ok(login.includes("staff_login_record_failure"), "failed credentials must be recorded for throttling");
+  assert.ok(edge.includes("if(!ALLOWED_ORIGINS.has(origin))"), "function must reject unapproved browser origins before routing actions");
+  assert.ok(owner.includes("authenticatedOwner(req)"), "staff management actions must require a verified owner session");
+  assert.ok(owner.includes("owner_id=eq."), "owner actions must verify store ownership server-side");
+  assert.ok(owner.includes("userId===owner.id"), "owner must not be able to remove their own account as staff");
+  assert.ok(edge.includes('Cache-Control":"no-store"'), "auth responses must not be cached");
+});
+
+test("PWA session restoration uses a dedicated Supabase storage key and authoritative initial-session event", () => {
+  assert.ok(html.includes("storageKey:'amwemari-auth-v1'"), "auth storage must use the isolated AMWEMARI key");
+  assert.ok(html.includes("db.auth.onAuthStateChange((event,session)=>"), "auth restoration must listen for Supabase state changes");
+  assert.ok(html.includes("if(event==='INITIAL_SESSION')"), "boot must wait for the initial restored-session signal");
+  assert.ok(html.includes("Promise.resolve().then(()=>boot().catch(showAuthFailure))"), "restored sessions must boot with a visible failure fallback");
+});
