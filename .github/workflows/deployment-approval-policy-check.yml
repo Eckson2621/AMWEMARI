@@ -1,4 +1,4 @@
-name: Automatic deployment policy check
+name: Production deployment approval policy check
 
 on:
   pull_request:
@@ -8,20 +8,24 @@ permissions:
   contents: read
 
 jobs:
-  verify-automatic-deployment:
+  verify-manual-production-gate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Verify automatic Cloudflare deployment
+      - name: Verify production deployment requires explicit authorization
         shell: bash
         run: |
           DEPLOY_FILE=.github/workflows/deploy.yml
-          grep -q '^  push:' "$DEPLOY_FILE"
-          grep -q 'branches: \[main\]' "$DEPLOY_FILE"
+          grep -q '^  workflow_dispatch:' "$DEPLOY_FILE"
+          grep -q '^    inputs:' "$DEPLOY_FILE"
+          grep -q '^      confirmation:' "$DEPLOY_FILE"
+          grep -q "inputs.confirmation == 'DEPLOY'" "$DEPLOY_FILE"
+          grep -q "github.ref == 'refs/heads/main'" "$DEPLOY_FILE"
+          grep -q '^    environment: production$' "$DEPLOY_FILE"
           grep -q 'wrangler@4 deploy --dry-run' "$DEPLOY_FILE"
           grep -q 'wrangler@4 deploy' "$DEPLOY_FILE"
-          if grep -Eq 'confirm_production|inputs\.confirm_production|environment: production' "$DEPLOY_FILE"; then
-            echo "Manual production gate must not block automatic deployment."
+          if grep -q '^  push:' "$DEPLOY_FILE"; then
+            echo "Production deployment must not run automatically on push."
             exit 1
           fi
