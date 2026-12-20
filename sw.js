@@ -1,7 +1,7 @@
 /* Per-device, user-approved PWA version pinning. Bump CACHE_NAME for every release. */
 const CACHE_NAME="amwemari-shell-v94";
 const CACHE_PREFIX="amwemari-shell-";
-const CORE_FILES=["/","/index.html","/manifest.json","/icons/icon.svg","/icons/app-icon.png","/icons/app-icon.webp","/icons/logo.svg","/pwa-install.js","/feedback-center.js","/supabase.js"];
+const CORE_FILES=["/","/index.html","/manifest.json","/icons/icon.svg","/icons/app-icon.png","/icons/app-icon-512.png","/icons/app-icon.webp","/icons/logo.svg","/pwa-install.js","/feedback-center.js","/supabase.js"];
 const DB_NAME="eam-pwa-version-control";
 const DB_STORE="settings";
 const DB_KEY="selectedCache";
