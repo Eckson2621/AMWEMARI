@@ -149,7 +149,7 @@ test("staff Edge Function protects owner actions and rate-limits public password
   const owner = edge.slice(ownerStart);
   assert.ok(login.includes("staff_login_allowed"), "public login must pass through server-side rate limiting");
   assert.ok(login.includes("staff_login_record_failure"), "failed credentials must be recorded for throttling");
-  assert.ok(login.includes("ALLOWED_ORIGINS.has(origin)"), "function must restrict browser origins");
+  assert.ok(edge.includes("if(!ALLOWED_ORIGINS.has(origin))"), "function must reject unapproved browser origins before routing actions");
   assert.ok(owner.includes("authenticatedOwner(req)"), "staff management actions must require a verified owner session");
   assert.ok(owner.includes("owner_id=eq."), "owner actions must verify store ownership server-side");
   assert.ok(owner.includes("userId===owner.id"), "owner must not be able to remove their own account as staff");
