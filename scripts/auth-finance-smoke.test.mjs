@@ -113,7 +113,7 @@ test("AMWEMARI new verified owners receive an automatic 14-day trial", () => {
 
 test("owner login and signup forms are wired to Supabase Auth and always restore the correct view", () => {
   const handlerStart = html.indexOf("$('authForm').addEventListener('submit'");
-  const handlerEnd = html.indexOf("\\nasync function resendConfirmation()", handlerStart);
+  const handlerEnd = html.indexOf("\nasync function resendConfirmation()", handlerStart);
   assert.notEqual(handlerStart, -1, "owner auth form must have a submit handler");
   assert.notEqual(handlerEnd, -1, "owner auth handler must end before resend handler");
   const handler = html.slice(handlerStart, handlerEnd);
@@ -127,7 +127,7 @@ test("owner login and signup forms are wired to Supabase Auth and always restore
 
 test("staff login exchanges credentials for a Supabase session without exposing tokens in the UI", () => {
   const start = html.indexOf("$('staffLoginForm').addEventListener('submit'");
-  const end = html.indexOf("\\nasync function signOut()", start);
+  const end = html.indexOf("\nasync function signOut()", start);
   assert.notEqual(start, -1, "staff login form must have a submit handler");
   assert.notEqual(end, -1, "staff login handler must end before signOut");
   const handler = html.slice(start, end);
@@ -137,7 +137,7 @@ test("staff login exchanges credentials for a Supabase session without exposing 
   assert.ok(handler.includes("db.auth.setSession({access_token:d.access_token,refresh_token:d.refresh_token})"), "staff tokens must be installed through Supabase Auth");
   assert.ok(handler.includes("await boot()"), "staff login must enter the same app boot flow");
   assert.ok(handler.includes("finally{btn.disabled=false"), "staff login button must recover after failure");
-  assert.ok(!/console\\.(?:log|info)\\([^)]*(?:password|access_token|refresh_token)/i.test(handler), "staff credentials and tokens must not be logged");
+  assert.ok(!handler.includes("console.log(") && !handler.includes("console.info("), "staff credentials and tokens must not be logged");
 });
 
 test("staff Edge Function protects owner actions and rate-limits public password login", async () => {
