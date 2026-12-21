@@ -1,4 +1,5 @@
 import test from "node:test";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -52,4 +53,23 @@ test("Supabase function deployment preserves the existing JWT verification polic
   assert.match(workflow, /branches:\s*\[main\]/);
   assert.match(workflow, /SUPABASE_ACCESS_TOKEN/);
   assert.match(workflow, /functions deploy/);
+});
+
+test("main AMWEMARI auth and application script parses before deployment", async () => {
+  const html = await read("index.html");
+  const marker = "<script>\nconst SUPABASE_URL=";
+  const start = html.indexOf(marker);
+  assert.ok(start >= 0, "main inline app script must exist");
+  const codeStart = html.indexOf(">", start) + 1;
+  const codeEnd = html.indexOf("</script>", codeStart);
+  assert.ok(codeEnd > codeStart, "main inline app script must be closed");
+  const source = html.slice(codeStart, codeEnd);
+  try {
+    new vm.Script(source, { filename: "AMWEMARI-inline-app.js" });
+  } catch (error) {
+    const match = String(error.stack || "").match(/AMWEMARI-inline-app\.js:(\d+):(\d+)/);
+    const line = match ? Number(match[1]) : 0;
+    const excerpt = line ? source.split("\n").slice(Math.max(0, line - 4), line + 3).join("\n") : source.slice(0, 500);
+    throw new Error("AMWEMARI inline app syntax failure: " + (error.stack || error.message) + "\nSource near parser location:\n" + excerpt);
+  }
 });
