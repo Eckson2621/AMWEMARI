@@ -1,4 +1,5 @@
 import test from "node:test";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -52,4 +53,15 @@ test("Supabase function deployment preserves the existing JWT verification polic
   assert.match(workflow, /branches:\s*\[main\]/);
   assert.match(workflow, /SUPABASE_ACCESS_TOKEN/);
   assert.match(workflow, /functions deploy/);
+});
+
+test("main AMWEMARI auth and application script parses before deployment", async () => {
+  const html = await read("index.html");
+  const marker = "<script>\\nconst SUPABASE_URL=";
+  const start = html.indexOf(marker);
+  assert.ok(start >= 0, "main inline app script must exist");
+  const codeStart = html.indexOf(">", start) + 1;
+  const codeEnd = html.indexOf("</script>", codeStart);
+  assert.ok(codeEnd > codeStart, "main inline app script must be closed");
+  new vm.Script(html.slice(codeStart, codeEnd), { filename: "index.html:AMWEMARI-app-script" });
 });
