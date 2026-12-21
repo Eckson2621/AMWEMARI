@@ -156,6 +156,37 @@ test("staff Edge Function protects owner actions and rate-limits public password
   assert.ok(edge.includes('Cache-Control":"no-store"'), "auth responses must not be cached");
 });
 
+
+test("owner auth storage treats its custom key as a session and bounds IndexedDB wait time", () => {
+  assert.ok(html.includes("const AMW_AUTH_STORAGE_KEY='amwemari-auth-v1'"));
+  assert.ok(html.includes("const isAmwSessionStorageKey=key=>key===AMW_AUTH_STORAGE_KEY||String(key).endsWith('-auth-token')"));
+  assert.ok(html.includes("amwWithStorageTimeout(amwAuthBackupGet(key),1800,null)"));
+  assert.ok(html.includes("amwWithStorageTimeout(amwAuthBackupSet(key,value),1800,false)"));
+  assert.ok(html.includes("if(isAmwSessionStorageKey(key))store.put({key:'__amw_auth_signed_out__',value:true})"));
+});
+
+test("Super Admin boot uses a lightweight server-verified role check", async () => {
+  const start = html.indexOf("async function checkSuperAdmin()");
+  const end = html.indexOf("\\n}\\n\\nfunction renderAdminAnalytics", start);
+  assert.ok(start >= 0 && end > start);
+  const check = html.slice(start, end);
+  assert.ok(check.includes("action:'verify_admin'"));
+  assert.ok(check.includes("data?.ok!==true"));
+  assert.ok(check.includes("amwWithTimeout"));
+  const edge = await readFile(new URL("../supabase/functions/amwemari-admin-subscriptions/index.ts", import.meta.url), "utf8");
+  const allow = edge.indexOf('if(!allowed)return json({error:"Huna ruhusa ya Super Admin."},403)');
+  const verify = edge.indexOf('if(body.action==="verify_admin")');
+  const list = edge.indexOf('if(body.action==="list")');
+  assert.ok(allow >= 0 && verify > allow && list > verify, "role probe must execute only after server-side allow-list verification");
+});
+
+test("owner login surfaces startup failures and restores valid sessions after dashboard boot errors", () => {
+  assert.ok(html.includes("form.dataset.amwAuthReady!=='1'"));
+  assert.ok(html.includes("$('authForm').dataset.amwAuthReady='1'"));
+  assert.ok(html.includes("await showAuthFailure(error)"));
+  assert.ok(html.includes("Umeingia, lakini dashboard haijafunguka ndani ya sekunde 30"));
+});
+
 test("PWA session restoration uses a dedicated Supabase storage key and authoritative initial-session event", () => {
   assert.ok(html.includes("storageKey:'amwemari-auth-v1'"), "auth storage must use the isolated AMWEMARI key");
   assert.ok(html.includes("db.auth.onAuthStateChange((event,session)=>"), "auth restoration must listen for Supabase state changes");
