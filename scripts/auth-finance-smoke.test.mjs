@@ -167,7 +167,7 @@ test("owner auth storage treats its custom key as a session and bounds IndexedDB
 
 test("Super Admin boot uses a lightweight server-verified role check", async () => {
   const start = html.indexOf("async function checkSuperAdmin()");
-  const end = html.indexOf("\\n}\\n\\nfunction renderAdminAnalytics", start);
+  const end = html.indexOf("\n}\n\nfunction renderAdminAnalytics", start);
   assert.ok(start >= 0 && end > start);
   const check = html.slice(start, end);
   assert.ok(check.includes("action:'verify_admin'"));
