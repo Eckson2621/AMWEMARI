@@ -85,7 +85,7 @@
  <div class="row"><div class="brand">AMWEMARI</div><button type="button" class="secondary theme-toggle" data-theme-toggle>☀️ Mwanga</button></div>
  <div class="panel">
   <div class="tabs"><button type="button" id="loginTab" class="active" onclick="authMode('login')">Ingia</button><button type="button" id="signupTab" class="secondary" onclick="authMode('signup')">Fungua akaunti</button><button type="button" id="staffTab" class="secondary" onclick="staffLoginMode()">Mfanyakazi</button></div>
-  <div id="authMsg" class="notice hidden"></div>
+  <div id="authMsg" class="notice hidden" role="alert" aria-live="assertive"></div>
   <div id="signupContactNotice" class="notice hidden"><strong>Baada ya kuthibitisha email na kuingia kwa mara ya kwanza, akaunti yako itapata siku 14 za majaribio moja kwa moja.</strong><br>Hakuna malipo yanayohitajika wakati wa majaribio.</div>
   <form id="authForm">
    <div id="nameField" class="field hidden"><label>Jina kamili</label><input id="fullName" autocomplete="name"></div>
@@ -98,6 +98,30 @@
   <form id="staffLoginForm" class="hidden"><div class="field"><label>Username</label><input id="staffLoginUsername" autocomplete="username" required></div><div class="field"><label>Password</label><div style="position:relative"><input id="staffLoginPassword" type="password" minlength="8" autocomplete="current-password" required style="padding-right:52px"><button type="button" aria-label="Show password" title="Show password" onclick="const p=document.getElementById('staffLoginPassword');const show=p.type==='password';p.type=show?'text':'password';this.textContent=show?'🙈':'👁';this.setAttribute('aria-label',show?'Hide password':'Show password');this.title=show?'Hide password':'Show password'" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:6px 8px;background:transparent;color:#334155;border:0;box-shadow:none;font-size:18px;line-height:1;min-width:36px">👁</button></div></div><button id="staffLoginSubmit" type="submit" style="width:100%">Ingia kama mfanyakazi</button></form>
  </div>
 </div>
+<script>
+(function(){
+ function showStartupProblem(message){
+  const view=document.getElementById("authView"),box=document.getElementById("authMsg");
+  if(!view||view.classList.contains("hidden")||!box)return;
+  box.textContent=message;
+  box.classList.remove("hidden","success");
+  box.classList.add("error");
+ }
+ window.addEventListener("error",event=>{
+  if(event&&typeof event.message==="string"&&event.message){
+   showStartupProblem("AMWEMARI haikuanzisha huduma ya kuingia kikamilifu. Refresh ukurasa; taarifa zako hazijafutwa.");
+  }
+ });
+ document.addEventListener("DOMContentLoaded",()=>{
+  setTimeout(()=>{
+   const form=document.getElementById("authForm"),view=document.getElementById("authView");
+   if(form&&view&&!view.classList.contains("hidden")&&form.dataset.amwAuthReady!=="1"){
+    showStartupProblem("Sehemu ya kuingia haijajiandaa. Script ya AMWEMARI haijakamilika kupakia. Refresh ukurasa au fungua sasisho jipya.");
+   }
+  },3500);
+ });
+})();
+</script>
 <div id="appView" class="hidden">
  <header style="background:white;border-bottom:1px solid var(--line)"><div class="wrap row"><div><div class="brand">AMWEMARI</div><div id="storeLabel" class="muted small">Business Manager</div></div><div class="actions"><span id="userLabel" class="muted small"></span><button type="button" class="secondary" id="amwReturnDashboard" onclick="document.querySelector('[data-page=dashboard]').click();window.scrollTo({top:0,behavior:'smooth'})">← Dashboard</button><button type="button" class="secondary" id="amwGuideButton" data-amw-open-guide>Msaada / Mwongozo</button><button type="button" class="secondary theme-toggle" data-theme-toggle>☀️ Mwanga</button><button type="button" class="secondary" onclick="signOut()">Toka</button></div></div></header>
  <main class="wrap">
@@ -115,7 +139,7 @@
  window.addEventListener("offline",paint);
  paint();
 })();
-</script><div id="appMsg" class="notice hidden"></div>
+</script><div id="appMsg" class="notice hidden" role="alert" aria-live="assertive"></div>
 
   <section id="approvalGate" class="panel hidden" style="max-width:560px;margin:8vh auto"><div class="brand">AMWEMARI</div><h2>Akaunti inasubiri idhini maalum</h2><p>Akaunti hii inahitaji ukaguzi wa Super Admin kabla ya matumizi. Akaunti mpya zinazokidhi masharti hupata majaribio ya siku 14 moja kwa moja.</p><div class="notice"><strong>Wasiliana na msimamizi:</strong><br>Owner: Eckson Amulike Mwampaja · 0613794448<div class="actions" style="margin-top:10px"><a class="secondary" href="tel:0613794448">Piga simu</a><a class="secondary" href="sms:0613794448?body=Habari%20Super%20Admin%2C%20akaunti%20yangu%20ya%20AMWEMARI%20inasubiri%20idhini.">Tuma SMS</a><a class="secondary" href="https://wa.me/255613794448?text=Habari%20Super%20Admin%2C%20akaunti%20yangu%20ya%20AMWEMARI%20inasubiri%20idhini." target="_blank" rel="noopener noreferrer">WhatsApp</a></div></div><p class="muted small">Baada ya kupewa muda wa majaribio, toka kisha ingia tena ili mfumo ufunguke.</p><button type="button" class="secondary" style="width:100%" onclick="signOut()">Toka</button></section>
   <section id="subscriptionGate" class="panel hidden" style="max-width:560px;margin:8vh auto">
@@ -383,6 +407,16 @@ const SUPABASE_ANON_KEY='sb_publishable_oAByqcmvRE7fQY5PObAFLw_k5vMPf64';
 // Keep Supabase Auth in localStorage and mirror it to IndexedDB as a recovery copy.
 // This protects the login across reloads if the browser/PWA drops or cannot read localStorage.
 const AMW_AUTH_DB='amwemari_auth_v1';
+const AMW_AUTH_STORAGE_KEY='amwemari-auth-v1';
+const AMW_AUTH_SIGNED_OUT_FLAG='amwemari_auth_signed_out_v1';
+const isAmwSessionStorageKey=key=>key===AMW_AUTH_STORAGE_KEY||String(key).endsWith('-auth-token');
+function amwWithStorageTimeout(promise,ms,fallback){
+ let timer;
+ return Promise.race([
+  Promise.resolve(promise),
+  new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),ms);})
+ ]).finally(()=>clearTimeout(timer));
+}
 function openAmwAuthDB(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(new Error('IndexedDB haipatikani'));return}
@@ -399,6 +433,7 @@ async function amwAuthBackupGet(key){
   const tx=d.transaction('sessions','readonly'),req=tx.objectStore('sessions').get(key);
   req.onsuccess=()=>{const value=req.result?.value??null;d.close();resolve(value)};
   req.onerror=()=>{const e=req.error;d.close();reject(e)};
+  tx.onabort=()=>{const e=tx.error;d.close();reject(e||new Error('Session backup read aborted'))};
  });
 }
 async function amwAuthBackupSet(key,value){
@@ -406,10 +441,10 @@ async function amwAuthBackupSet(key,value){
  return new Promise((resolve,reject)=>{
   const tx=d.transaction('sessions','readwrite'),store=tx.objectStore('sessions');
   store.put({key,value});
-  if(key.endsWith('-auth-token'))store.delete('__amw_auth_signed_out__');
-  tx.oncomplete=()=>{d.close();resolve()};
+  if(isAmwSessionStorageKey(key))store.delete('__amw_auth_signed_out__');
+  tx.oncomplete=()=>{d.close();resolve(true)};
   tx.onerror=()=>{const e=tx.error;d.close();reject(e)};
-  tx.onabort=()=>{const e=tx.error;d.close();reject(e||new Error('Session backup imekatika'))};
+  tx.onabort=()=>{const e=tx.error;d.close();reject(e||new Error('Session backup write aborted'))};
  });
 }
 async function amwAuthBackupRemove(key){
@@ -417,51 +452,69 @@ async function amwAuthBackupRemove(key){
  return new Promise((resolve,reject)=>{
   const tx=d.transaction('sessions','readwrite'),store=tx.objectStore('sessions');
   store.delete(key);
-  if(key.endsWith('-auth-token'))store.put({key:'__amw_auth_signed_out__',value:true});
-  tx.oncomplete=()=>{d.close();resolve()};
+  if(isAmwSessionStorageKey(key))store.put({key:'__amw_auth_signed_out__',value:true});
+  tx.oncomplete=()=>{d.close();resolve(true)};
   tx.onerror=()=>{const e=tx.error;d.close();reject(e)};
-  tx.onabort=()=>{const e=tx.error;d.close();reject(e||new Error('Session backup haijafutika'))};
+  tx.onabort=()=>{const e=tx.error;d.close();reject(e||new Error('Session backup removal aborted'))};
  });
 }
-const AMW_AUTH_SIGNED_OUT_FLAG='amwemari_auth_signed_out_v1';
 const amwemariAuthStorage={
  async getItem(key){
-  const isSessionKey=key.endsWith('-auth-token');
+  const isSessionKey=isAmwSessionStorageKey(key);
   if(isSessionKey){
    try{if(window.localStorage.getItem(AMW_AUTH_SIGNED_OUT_FLAG)==='1')return null}catch(e){}
-   try{if(await amwAuthBackupGet('__amw_auth_signed_out__')===true)return null}catch(e){console.warn('AMWEMARI sign-out marker:',e)}
   }
+  // localStorage is the fast primary store. IndexedDB backup must never
+  // block Supabase Auth initialization or prevent a new phone from logging in.
   try{
    const value=window.localStorage.getItem(key);
-   if(value!==null){amwAuthBackupSet(key,value).catch(e=>console.warn('AMWEMARI session backup:',e));return value}
+   if(value!==null){
+    void amwWithStorageTimeout(amwAuthBackupSet(key,value),1200,false).catch(e=>console.warn('AMWEMARI session backup:',e));
+    return value;
+   }
   }catch(e){console.warn('AMWEMARI local session read:',e)}
+  if(isSessionKey){
+   try{
+    const signedOut=await amwWithStorageTimeout(amwAuthBackupGet('__amw_auth_signed_out__'),1200,null);
+    if(signedOut===true)return null;
+   }catch(e){console.warn('AMWEMARI sign-out marker:',e)}
+  }
   try{
-   const backup=await amwAuthBackupGet(key);
-   if(backup!==null){try{window.localStorage.setItem(key,backup)}catch(e){};return backup}
+   const backup=await amwWithStorageTimeout(amwAuthBackupGet(key),1800,null);
+   if(backup!==null){
+    try{window.localStorage.setItem(key,backup);if(isSessionKey)window.localStorage.removeItem(AMW_AUTH_SIGNED_OUT_FLAG)}catch(e){}
+    return backup;
+   }
   }catch(e){console.warn('AMWEMARI backup session read:',e)}
   return null;
  },
  async setItem(key,value){
-  const isSessionKey=key.endsWith('-auth-token');
-  const results=await Promise.allSettled([
-   Promise.resolve().then(()=>{window.localStorage.setItem(key,value);if(isSessionKey)window.localStorage.removeItem(AMW_AUTH_SIGNED_OUT_FLAG)}),
-   amwAuthBackupSet(key,value)
-  ]);
-  if(results.every(x=>x.status==='rejected'))throw new Error('AMWEMARI imeshindwa kuhifadhi session kwenye simu. Hakikisha browser inaruhusu site kuhifadhi data.');
+  const isSessionKey=isAmwSessionStorageKey(key);
+  let localSaved=false,backupSaved=false;
+  try{
+   window.localStorage.setItem(key,value);
+   if(isSessionKey)window.localStorage.removeItem(AMW_AUTH_SIGNED_OUT_FLAG);
+   localSaved=true;
+  }catch(e){console.warn('AMWEMARI local session write:',e)}
+  try{backupSaved=(await amwWithStorageTimeout(amwAuthBackupSet(key,value),1800,false))!==false}
+  catch(e){console.warn('AMWEMARI session backup write:',e)}
+  if(!localSaved&&!backupSaved)throw new Error('AMWEMARI imeshindwa kuhifadhi session kwenye simu. Ruhusu browser kuhifadhi data kisha jaribu tena.');
  },
  async removeItem(key){
-  const isSessionKey=key.endsWith('-auth-token');
-  const results=await Promise.allSettled([
-   Promise.resolve().then(()=>{if(isSessionKey)window.localStorage.setItem(AMW_AUTH_SIGNED_OUT_FLAG,'1');window.localStorage.removeItem(key)}),
-   amwAuthBackupRemove(key)
-  ]);
-  if(results.every(x=>x.status==='rejected'))throw new Error('AMWEMARI imeshindwa kufuta session wakati wa kutoka.');
+  const isSessionKey=isAmwSessionStorageKey(key);
+  let localRemoved=false,backupRemoved=false;
+  try{
+   if(isSessionKey)window.localStorage.setItem(AMW_AUTH_SIGNED_OUT_FLAG,'1');
+   window.localStorage.removeItem(key);
+   localRemoved=true;
+  }catch(e){console.warn('AMWEMARI local session removal:',e)}
+  try{backupRemoved=(await amwWithStorageTimeout(amwAuthBackupRemove(key),1800,false))!==false}
+  catch(e){console.warn('AMWEMARI backup logout cleanup:',e)}
+  if(!localRemoved&&!backupRemoved)throw new Error('AMWEMARI imeshindwa kufuta session wakati wa kutoka.');
  }
 };
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
- // Use Supabase's native browser storage directly. A dedicated key prevents
- // stale values from the previous custom IndexedDB adapter from affecting login.
- auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:amwemariAuthStorage,storageKey:'amwemari-auth-v1'}
+ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:amwemariAuthStorage,storageKey:AMW_AUTH_STORAGE_KEY}
 });
 const STAFF_AUTH_URL=SUPABASE_URL+'/functions/v1/staff-auth';
 
@@ -563,6 +616,13 @@ function startAmwAdminNotificationPolling(){
  },30000);
 }
 // Define the Tanzania-local date helper before any dashboard loader or form uses it.
+function amwWithTimeout(promise,ms,errorMessage){
+ let timer;
+ return Promise.race([
+  Promise.resolve(promise),
+  new Promise((resolve,reject)=>{timer=setTimeout(()=>reject(new Error(errorMessage)),ms);})
+ ]).finally(()=>clearTimeout(timer));
+}
 const localToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Dar_es_Salaam'});
 const $=id=>document.getElementById(id), money=n=>'TZS '+Number(n||0).toLocaleString('en-TZ',{maximumFractionDigits:2});
 function message(id,msg,error=false){const el=$(id);el.textContent=msg;el.classList.remove('hidden','error','success');el.classList.add(error?'error':'success')}
@@ -583,7 +643,8 @@ async function showAuthFailure(error){
  $('appView').classList.add('hidden');$('authView').classList.remove('hidden');
  message('authMsg',error?.message||'Session imeisha au haipo. Ingia tena baada ya kuthibitisha intaneti.',true);
 }
-$('authForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('authSubmit'),email=$('email').value.trim().toLowerCase(),password=$('password').value;btn.disabled=true;btn.textContent=mode==='login'?'Inaingia...':'Inafungua akaunti...';clearMessage('authMsg');try{if(!navigator.onLine)throw new Error('Huna intaneti. Unganisha intaneti kisha jaribu tena.');if(!window.supabase)throw new Error('Huduma ya kuingia haijapakia. Refresh ukurasa kisha jaribu tena.');let res;if(mode==='signup'){const fullName=$('fullName').value.trim();if(fullName.length<2)throw new Error('Andika jina lako kamili kabla ya kujisajili.');res=await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});if(res.error)throw res.error;if(!res.data.session){message('authMsg','Usajili umepokelewa. Fungua email yako uthibitishe anuani, kisha ingia tena. Siku 14 za majaribio zitaanza moja kwa moja baada ya kuingia kwa mara ya kwanza.');return}void reportEamActivity('register',res.data.session.access_token)}else{res=await db.auth.signInWithPassword({email,password});if(res.error)throw res.error;if(!res.data.session)throw new Error('Ingia haijakamilika. Hakikisha email imethibitishwa kisha jaribu tena.');void reportEamActivity('login',res.data.session.access_token);if(res.data.user?.created_at&&Date.now()-new Date(res.data.user.created_at).getTime()<=7*24*60*60*1000)void reportEamActivity('register',res.data.session.access_token)}await boot()}catch(error){const target=$('authView').classList.contains('hidden')?'appMsg':'authMsg';message(target,error?.message||'Imeshindikana kukamilisha ombi. Jaribu tena.',true)}finally{btn.disabled=false;btn.textContent=mode==='login'?'Ingia':'Fungua akaunti'}});
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('authSubmit'),email=$('email').value.trim().toLowerCase(),password=$('password').value;btn.disabled=true;btn.textContent=mode==='login'?'Inaingia...':'Inafungua akaunti...';clearMessage('authMsg');const progress=$('authMsg');progress.textContent='Inathibitisha taarifa zako...';progress.classList.remove('hidden','error','success');try{if(!navigator.onLine)throw new Error('Huna intaneti. Unganisha intaneti kisha jaribu tena.');if(!window.supabase)throw new Error('Huduma ya kuingia haijapakia. Refresh ukurasa kisha jaribu tena.');let res;if(mode==='signup'){const fullName=$('fullName').value.trim();if(fullName.length<2)throw new Error('Andika jina lako kamili kabla ya kujisajili.');res=await amwWithTimeout(db.auth.signUp({email,password,options:{data:{full_name:fullName}}}),25000,'Huduma ya usajili haijajibu ndani ya sekunde 25. Jaribu tena ukiwa na intaneti thabiti.');if(res.error)throw res.error;if(!res.data.session){message('authMsg','Usajili umepokelewa. Fungua email yako uthibitishe anuani, kisha ingia tena. Siku 14 za majaribio zitaanza moja kwa moja baada ya kuingia kwa mara ya kwanza.');return}void reportEamActivity('register',res.data.session.access_token)}else{res=await amwWithTimeout(db.auth.signInWithPassword({email,password}),25000,'Huduma ya kuingia haijajibu ndani ya sekunde 25. Hakikisha intaneti ipo kisha jaribu tena.');if(res.error)throw res.error;if(!res.data.session)throw new Error('Ingia haijakamilika. Hakikisha email imethibitishwa kisha jaribu tena.');void reportEamActivity('login',res.data.session.access_token);if(res.data.user?.created_at&&Date.now()-new Date(res.data.user.created_at).getTime()<=7*24*60*60*1000)void reportEamActivity('register',res.data.session.access_token)}await amwWithTimeout(boot(),30000,'Umeingia, lakini dashboard haijafunguka ndani ya sekunde 30. Session yako imehifadhiwa; jaribu tena.')}catch(error){await showAuthFailure(error)}finally{btn.disabled=false;btn.textContent=mode==='login'?'Ingia':'Fungua akaunti'}});
+$('authForm').dataset.amwAuthReady='1';
 async function resendConfirmation(){const btn=$('resendConfirmationBtn'),email=$('email').value.trim().toLowerCase();clearMessage('authMsg');if(!email||!/^\S+@\S+\.\S+$/.test(email)){message('authMsg','Kwanza andika email sahihi kwenye sehemu ya Email, kisha bonyeza Resend.',true);$('email').focus();return}if(!navigator.onLine){message('authMsg','Huna intaneti. Unganisha intaneti kisha jaribu tena.',true);return}btn.disabled=true;btn.textContent='Inatuma...';try{const {error}=await db.auth.resend({type:'signup',email});if(error)throw error;message('authMsg','Ombi la kutuma email ya uthibitisho limepokelewa. Angalia Inbox na Spam/Junk. Kama email haijafika, SMTP ya Supabase bado inaweza kuwa na kizuizi.');}catch(error){message('authMsg',error.message||'Imeshindikana kutuma email ya uthibitisho. Jaribu tena baadaye.',true)}finally{btn.disabled=false;btn.textContent='Tuma tena Email ya Uthibitisho (Resend)'}}
 $('staffLoginForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('staffLoginSubmit');btn.disabled=true;btn.textContent='Inaingia...';clearMessage('authMsg');try{if(!navigator.onLine)throw new Error('Huna intaneti. Unganisha intaneti kisha jaribu tena.');const r=await fetch(STAFF_AUTH_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},body:JSON.stringify({action:'login',username:$('staffLoginUsername').value.trim().toLowerCase(),password:$('staffLoginPassword').value})});const d=await r.json().catch(()=>({error:'Jibu la seva halijasomeka. Refresh ukurasa kisha jaribu tena.'}));if(!r.ok)throw new Error(d.error||'Imeshindikana kuthibitisha akaunti ya mfanyakazi.');if(!d.access_token||!d.refresh_token)throw new Error('Seva haikurudisha session ya mfanyakazi. Wasiliana na mmiliki.');const {data,error}=await db.auth.setSession({access_token:d.access_token,refresh_token:d.refresh_token});if(error)throw error;if(!data.session)throw new Error('Session ya mfanyakazi haikuhifadhiwa. Jaribu tena.');void reportEamActivity('login',data.session.access_token);await boot()}catch(error){const target=$('authView').classList.contains('hidden')?'appMsg':'authMsg';message(target,error?.message||'Imeshindikana kuingia kama mfanyakazi. Jaribu tena.',true)}finally{btn.disabled=false;btn.textContent='Ingia kama mfanyakazi'}});
 async function signOut(){
@@ -761,12 +822,21 @@ function toggleAmwAdminWorkspace(show){
 async function checkSuperAdmin(){
  isSuperAdmin=false;
  if(!navigator.onLine||!user)return;
- // Avoid sending every ordinary account to the Super Admin-only list endpoint.
- // The Edge Function still performs the authoritative email + database allow-list check.
+ // Keep this server-side allow-list check fast; never infer admin rights from email alone.
  if((user.email||'').toLowerCase()!=='mwalimueckson2104@gmail.com')return;
- try{const {data,error}=await db.functions.invoke('amwemari-admin-subscriptions',{body:{action:'list'}});
-  if(!error&&data?.stores)isSuperAdmin=true;
- }catch(e){console.warn('Super Admin verification failed:',e)}
+ try{
+  const {data,error}=await amwWithTimeout(
+   db.functions.invoke('amwemari-admin-subscriptions',{body:{action:'verify_admin'}}),
+   15000,
+   'Uhakiki wa Super Admin umechelewa. Hakikisha intaneti ipo kisha jaribu tena.'
+  );
+  if(error)throw error;
+  if(data?.ok!==true)throw new Error(data?.error||'Haki za Super Admin hazijathibitishwa.');
+  isSuperAdmin=true;
+ }catch(e){
+  console.error('AMWEMARI Super Admin verification failed:',e);
+  throw new Error('Imeshindikana kuthibitisha akaunti ya Super Admin: '+(e?.message||'Hitilafu ya muda.'));
+ }
 }
 
 function renderAdminAnalytics(rows,pending){
