@@ -181,7 +181,7 @@ test("Super Admin boot uses a lightweight server-verified role check", async () 
 });
 
 test("owner login surfaces startup failures and restores valid sessions after dashboard boot errors", () => {
-  assert.ok(html.includes("form.dataset.amwAuthReady!=="1""));
+  assert.ok(html.includes('form.dataset.amwAuthReady!=="1"'));
   assert.ok(html.includes("$('authForm').dataset.amwAuthReady='1'"));
   assert.ok(html.includes("await showAuthFailure(error)"));
   assert.ok(html.includes("Umeingia, lakini dashboard haijafunguka ndani ya sekunde 30"));
