@@ -120,7 +120,7 @@ test("owner login and signup forms are wired to Supabase Auth and always restore
   assert.ok(handler.includes("db.auth.signInWithPassword({email,password})"), "login must use Supabase password auth");
   assert.ok(handler.includes("db.auth.signUp({email,password,options:{data:{full_name:fullName}}})"), "signup must submit the user's full name");
   assert.ok(handler.includes("if(!res.data.session)"), "signup must handle email-confirmation mode without pretending a session exists");
-  assert.ok(handler.includes("await boot()"), "successful authentication must enter the app boot flow");
+  assert.ok(handler.includes("amwWithTimeout(boot(),30000"), "successful authentication must enter the app boot flow");
   assert.ok(handler.includes("finally{btn.disabled=false"), "auth submit button must recover after success or failure");
   assert.ok(handler.includes("const target=$('authView').classList.contains('hidden')?'appMsg':'authMsg'"), "auth failures must be shown in the visible view");
 });
@@ -181,14 +181,14 @@ test("Super Admin boot uses a lightweight server-verified role check", async () 
 });
 
 test("owner login surfaces startup failures and restores valid sessions after dashboard boot errors", () => {
-  assert.ok(html.includes("form.dataset.amwAuthReady!=='1'"));
+  assert.ok(html.includes("form.dataset.amwAuthReady!=="1""));
   assert.ok(html.includes("$('authForm').dataset.amwAuthReady='1'"));
   assert.ok(html.includes("await showAuthFailure(error)"));
   assert.ok(html.includes("Umeingia, lakini dashboard haijafunguka ndani ya sekunde 30"));
 });
 
 test("PWA session restoration uses a dedicated Supabase storage key and authoritative initial-session event", () => {
-  assert.ok(html.includes("storageKey:'amwemari-auth-v1'"), "auth storage must use the isolated AMWEMARI key");
+  assert.ok(html.includes("storageKey:AMW_AUTH_STORAGE_KEY"), "auth storage must use the isolated AMWEMARI key");
   assert.ok(html.includes("db.auth.onAuthStateChange((event,session)=>"), "auth restoration must listen for Supabase state changes");
   assert.ok(html.includes("if(event==='INITIAL_SESSION')"), "boot must wait for the initial restored-session signal");
   assert.ok(html.includes("Promise.resolve().then(()=>boot().catch(showAuthFailure))"), "restored sessions must boot with a visible failure fallback");
