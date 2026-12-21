@@ -463,6 +463,12 @@ const amwemariAuthStorage={
   const isSessionKey=isAmwSessionStorageKey(key);
   if(isSessionKey){
    try{if(window.localStorage.getItem(AMW_AUTH_SIGNED_OUT_FLAG)==='1')return null}catch(e){}
+   // When localStorage is unavailable, still respect the durable logout marker
+   // before considering a recoverable IndexedDB session.
+   try{
+    const signedOut=await amwWithStorageTimeout(amwAuthBackupGet('__amw_auth_signed_out__'),900,null);
+    if(signedOut===true)return null;
+   }catch(e){console.warn('AMWEMARI sign-out marker:',e)}
   }
   // localStorage is the fast primary store. IndexedDB backup must never
   // block Supabase Auth initialization or prevent a new phone from logging in.
