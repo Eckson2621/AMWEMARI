@@ -83,6 +83,9 @@ Deno.serve(async(req:Request)=>{
   const {data:allowed}=await admin.from("amwemari_super_admins").select("user_id").eq("user_id",user.id).eq("email",SUPER_ADMIN_EMAIL).maybeSingle();
   if(!allowed)return json({error:"Huna ruhusa ya Super Admin."},403);
 
+  // Lightweight role probe for application boot; avoid loading the full admin dataset just to identify this role.
+  if(body.action==="verify_admin")return json({ok:true,role:"super_admin"});
+
   if(body.action==="list"){
    const [{data:storeRows,error:storeError},{data:userRows,error:userError},{data:pendingRows,error:pendingError},{data:accessRows,error:accessError},{data:deletionRows,error:deletionError}]=await Promise.all([
     admin.from("stores").select("id,name,business_type,owner_id,phone,email,address,created_at,is_active,store_subscriptions(id,status,starts_at,ends_at,last_payment_at),subscription_payments(id,amount,status,paid_at,created_at,payment_method,admin_note)").order("created_at",{ascending:false}),
