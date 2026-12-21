@@ -57,7 +57,7 @@ test("Supabase function deployment preserves the existing JWT verification polic
 
 test("main AMWEMARI auth and application script parses before deployment", async () => {
   const html = await read("index.html");
-  const marker = "<script>\\nconst SUPABASE_URL=";
+  const marker = "<script>\nconst SUPABASE_URL=";
   const start = html.indexOf(marker);
   assert.ok(start >= 0, "main inline app script must exist");
   const codeStart = html.indexOf(">", start) + 1;
