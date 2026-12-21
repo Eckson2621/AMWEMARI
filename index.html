@@ -982,7 +982,7 @@ async function loadAdminPanel(){
    const trial=r.access_status==='trial'&&r.trial_ends_at&&new Date(r.trial_ends_at)>new Date();
    const isPending=pendingIds.has(r.owner_id);
    const pendingRow=pending.find(x=>x.user_id===r.owner_id);
-   const state=isPending?'DELETE PENDING':(trial?'MAJARIBIO':(paid&&active?'IMELIPIWA':(r.access_status==='expired'?'MAJARIBIO YAMEISHA':(r.access_status==='pending'?'INASUBIRI IDHINI':(active?'ACTIVE':'HAIJALIPWA'))));
+   const state=isPending?'DELETE PENDING':(trial?'MAJARIBIO':(paid&&active?'IMELIPIWA':(r.access_status==='expired'?'MAJARIBIO YAMEISHA':(r.access_status==='pending'?'INASUBIRI IDHINI':(active?'ACTIVE':'HAIJALIPWA')))));
    const period=isPending&&pendingRow?'Imesitishwa · kufutwa '+new Date(pendingRow.scheduled_delete_at).toLocaleDateString('sw-TZ'):(trial?'Siku '+r.trial_days+' · mwisho '+new Date(r.trial_ends_at).toLocaleString('sw-TZ'):(end?'Mwisho: '+end.toLocaleDateString('sw-TZ'):(r.id?'Bila muda':'Bado hajafungua biashara')));
    const payment=paid?'TSh '+Number(r.latest_payment.amount).toLocaleString('en-TZ')+' · '+new Date(r.latest_payment.paid_at||r.latest_payment.created_at).toLocaleDateString('sw-TZ'):'Hakuna malipo yaliyothibitishwa';
    const trialName=encodeURIComponent(r.owner_name||r.owner_email||'akaunti hii');
