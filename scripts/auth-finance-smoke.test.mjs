@@ -122,7 +122,7 @@ test("owner login and signup forms are wired to Supabase Auth and always restore
   assert.ok(handler.includes("if(!res.data.session)"), "signup must handle email-confirmation mode without pretending a session exists");
   assert.ok(handler.includes("amwWithTimeout(boot(),30000"), "successful authentication must enter the app boot flow");
   assert.ok(handler.includes("finally{btn.disabled=false"), "auth submit button must recover after success or failure");
-  assert.ok(handler.includes("const target=$('authView').classList.contains('hidden')?'appMsg':'authMsg'"), "auth failures must be shown in the visible view");
+  assert.ok(handler.includes("await showAuthFailure(error)"), "auth failures must be shown in the visible view");
 });
 
 test("staff login exchanges credentials for a Supabase session without exposing tokens in the UI", () => {
