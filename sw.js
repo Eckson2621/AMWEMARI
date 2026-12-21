@@ -19,6 +19,15 @@ function previousCache(names,selected){
  const candidates=version?names.filter(name=>cacheVersion(name)<version):names.filter(name=>name!==selected);
  return newestCache(candidates);
 }
+function cacheNamesToDelete(names,selected,candidate){
+ const keep=new Set([selected,candidate].filter(name=>typeof name==="string"&&name.startsWith(CACHE_PREFIX)));
+ return names.filter(name=>name.startsWith(CACHE_PREFIX)&&!keep.has(name));
+}
+async function pruneVersionCaches(selected,candidate){
+ const names=await caches.keys();
+ const remove=cacheNamesToDelete(names,selected,candidate);
+ await Promise.all(remove.map(name=>caches.delete(name)));
+}
 
 function openVersionDb(){
  return new Promise((resolve,reject)=>{
@@ -114,8 +123,13 @@ async function cacheShell(){
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   await cacheShell();
-  /* First upgrade pins the previous shell; first install pins itself. */
-  await getPinnedCache();
+  const candidate=await caches.open(CACHE_NAME);
+  if(!await candidate.match("/")&&!await candidate.match("/index.html"))throw new Error("Candidate app shell could not be cached");
+  const selected=await getPinnedCache();
+  const names=await caches.keys();
+  const older=names.filter(name=>name.startsWith(CACHE_PREFIX)&&name!==selected&&name!==CACHE_NAME);
+  const rollback=selected===CACHE_NAME?newestCache(older):CACHE_NAME;
+  await pruneVersionCaches(selected,rollback||CACHE_NAME);
  })());
 });
 self.addEventListener("message",event=>{
@@ -134,6 +148,8 @@ self.addEventListener("message",event=>{
  if(message.type==="APPROVE_UPDATE"){
   event.waitUntil((async()=>{
    try{
+    const previous=await getPinnedCache();
+    await pruneVersionCaches(CACHE_NAME,previous);
     await writePinnedCache(CACHE_NAME);
     pinnedCachePromise=Promise.resolve(CACHE_NAME);
     if(port)port.postMessage({ok:true,selectedCache:CACHE_NAME});
@@ -154,6 +170,7 @@ self.addEventListener("message",event=>{
    const previous=keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==selected&&key!==CACHE_NAME);
    const target=previousCache(previous,selected);
    if(!target){if(port)port.postMessage({ok:false,error:"No earlier cached version is available"});return;}
+   await pruneVersionCaches(target,selected);
    await writePinnedCache(target);
    pinnedCachePromise=Promise.resolve(target);
    if(port)port.postMessage({ok:true,selectedCache:target});
@@ -162,8 +179,11 @@ self.addEventListener("message",event=>{
 });
 self.addEventListener("activate",event=>{
  event.waitUntil((async()=>{
-  /* Keep old version caches: devices may still be pinned to them for later rollback. */
-  await getPinnedCache();
+  const selected=await getPinnedCache();
+  const keys=await caches.keys();
+  const older=keys.filter(name=>name.startsWith(CACHE_PREFIX)&&name!==selected&&name!==CACHE_NAME);
+  const rollback=selected===CACHE_NAME?newestCache(older):CACHE_NAME;
+  await pruneVersionCaches(selected,rollback||CACHE_NAME);
   await self.clients.claim();
  })());
 });
