@@ -63,5 +63,13 @@ test("main AMWEMARI auth and application script parses before deployment", async
   const codeStart = html.indexOf(">", start) + 1;
   const codeEnd = html.indexOf("</script>", codeStart);
   assert.ok(codeEnd > codeStart, "main inline app script must be closed");
-  new vm.Script(html.slice(codeStart, codeEnd), { filename: "index.html:AMWEMARI-app-script" });
+  const source = html.slice(codeStart, codeEnd);
+  try {
+    new vm.Script(source, { filename: "AMWEMARI-inline-app.js" });
+  } catch (error) {
+    const match = String(error.stack || "").match(/AMWEMARI-inline-app\.js:(\d+):(\d+)/);
+    const line = match ? Number(match[1]) : 0;
+    const excerpt = line ? source.split("\n").slice(Math.max(0, line - 4), line + 3).join("\n") : source.slice(0, 500);
+    throw new Error("AMWEMARI inline app syntax failure: " + (error.stack || error.message) + "\nSource near parser location:\n" + excerpt);
+  }
 });
