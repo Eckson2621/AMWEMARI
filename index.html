@@ -75,7 +75,25 @@
  .amw-page-heading{justify-content:flex-start;gap:12px;margin-bottom:14px}.amw-page-heading h2{margin:0;flex:1}.amw-page-back{flex:0 0 auto;white-space:nowrap}
 
 #saleCreditCustomerPicker.hidden{display:none!important}#saleCreditCustomerPickerList button{width:100%;text-align:left;white-space:normal;background:var(--card,#fff);color:inherit;border:1px solid var(--line);padding:12px;border-radius:10px}#saleCreditCustomerPickerList button:active{border-color:var(--blue)}#saleProductPicker.hidden{display:none!important}#saleProductPickerList button{width:100%;text-align:left;white-space:normal;background:#ea580c;color:#fff;border:1px solid #c2410c;padding:12px;border-radius:10px}#saleProductPickerList button:active{background:#c2410c;border-color:#9a3412}#saleProductOpen{overflow:hidden;text-overflow:ellipsis;background:#ea580c!important;color:#fff!important;border:1px solid #c2410c!important}#saleProductOpen:active{background:#c2410c!important}
-#saleEntryModeSwitch{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0}#saleEntryModeSwitch button{min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#e8eef5;color:#20364d;font-size:14px;line-height:1.3;white-space:normal;box-shadow:none;transform:none;transition:none;touch-action:manipulation}#saleEntryModeSwitch button.active{background:var(--blue);border-color:var(--blue);color:#fff}#saleEntryModeSwitch button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}#dayEndFields{align-items:start;contain:layout style}#dayEndFields .field{min-width:0}@media(max-width:420px){#saleEntryModeSwitch{grid-template-columns:1fr}#saleEntryModeSwitch button{width:100%;text-align:left}}</style>
+#saleEntryModeSwitch{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;min-width:0}#saleEntryModeSwitch button{min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#e8eef5;color:#20364d;font-size:14px;line-height:1.3;white-space:normal;box-shadow:none;transform:none;transition:none;touch-action:manipulation}#saleEntryModeSwitch button.active{background:var(--blue);border-color:var(--blue);color:#fff}#saleEntryModeSwitch button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}#dayEndFields{align-items:start;contain:layout style}#dayEndFields .field{min-width:0}@media(max-width:420px){#saleEntryModeSwitch{grid-template-columns:1fr}#saleEntryModeSwitch button{width:100%;text-align:left}}
+/* EAM PESA visual standard: responsive left navigation; presentation only */
+#appView > main.wrap{max-width:none;margin:0;padding:22px 26px 40px}
+#appView > header{position:sticky;top:0;z-index:30;background:#fff!important}
+#workspace > nav.tabs{position:fixed;z-index:25;left:0;top:76px;bottom:0;width:248px;margin:0;padding:22px 15px;display:flex;flex-direction:column;align-items:stretch;gap:7px;overflow-y:auto;background:#10251f;border-right:1px solid #244638;border-radius:0}
+#workspace > nav.tabs button{width:100%;min-height:44px;text-align:left;text-align:start;justify-content:flex-start;border-radius:10px;padding:11px 13px;background:transparent;color:#d9e9df;box-shadow:none}
+#workspace > nav.tabs button:hover,#workspace > nav.tabs button.active{background:#244738;color:#fff}
+#workspace > .page{margin-left:266px;min-width:0}
+#workspace > #superAdminPanel{margin-left:266px;min-width:0}
+#workspace > #superAdminStoreReturn{margin-left:266px}
+#workspace > nav.tabs button:focus-visible{outline:3px solid #9bd7b2;outline-offset:2px}
+@media(max-width:760px){
+ #appView > main.wrap{padding:14px 12px 28px}
+ #workspace > nav.tabs{position:sticky;top:70px;z-index:20;width:100%;height:auto;bottom:auto;left:auto;flex-direction:row;overflow-x:auto;padding:9px;background:#10251f;border-radius:12px;margin:0 0 14px}
+ #workspace > nav.tabs button{width:auto;flex:0 0 auto;white-space:nowrap;min-height:42px}
+ #workspace > .page,#workspace > #superAdminPanel,#workspace > #superAdminStoreReturn{margin-left:0}
+}
+
+</style>
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <meta name="application-name" content="AMWEMARI">
 <script src="/pwa-install.js" defer></script>
