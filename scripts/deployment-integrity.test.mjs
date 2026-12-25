@@ -20,7 +20,7 @@ test("AMWEMARI PWA manifest declares installable PNG and WebP icons", async () =
   assert.ok(!html.includes("this.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js"), "fallback must finish loading before the following inline auth bootstrap executes");
   const deployWorkflow = await read(".github/workflows/deploy.yml");
   assert.match(deployWorkflow, /Vendor pinned Supabase browser SDK/);
-  assert.match(deployWorkflow, /dist\/umd\/supabase\.js/);
+  assert.match(deployWorkflow, /dist\\/umd\\/supabase\\.js/);
 });
 
 test("PWA install prompt is captured before the install panel is rendered", async () => {
@@ -49,17 +49,17 @@ test("all deployed AMWEMARI Edge Functions have tracked source", async () => {
 
 test("Supabase function deployment preserves the existing JWT verification policy", async () => {
   const config = await read("supabase/config.toml");
-  assert.match(config, /\[functions\.staff-auth\][\s\S]*?verify_jwt = false/);
-  assert.match(config, /\[functions\.amwemari-flutterwave-webhook\][\s\S]*?verify_jwt = false/);
+  assert.match(config, /\\[functions\\.staff-auth\\][\\s\\S]*?verify_jwt = false/);
+  assert.match(config, /\\[functions\\.amwemari-flutterwave-webhook\\][\\s\\S]*?verify_jwt = false/);
   const workflow = await read(".github/workflows/deploy-supabase-functions.yml");
-  assert.match(workflow, /branches:\s*\[main\]/);
+  assert.match(workflow, /branches:\\s*\\[main\\]/);
   assert.match(workflow, /SUPABASE_ACCESS_TOKEN/);
   assert.match(workflow, /functions deploy/);
 });
 
 test("main AMWEMARI auth and application script parses before deployment", async () => {
   const html = await read("index.html");
-  const marker = "<script>\nconst SUPABASE_URL=";
+  const marker = "<script>\\nconst SUPABASE_URL=";
   const start = html.indexOf(marker);
   assert.ok(start >= 0, "main inline app script must exist");
   const codeStart = html.indexOf(">", start) + 1;
@@ -69,9 +69,20 @@ test("main AMWEMARI auth and application script parses before deployment", async
   try {
     new vm.Script(source, { filename: "AMWEMARI-inline-app.js" });
   } catch (error) {
-    const match = String(error.stack || "").match(/AMWEMARI-inline-app\.js:(\d+):(\d+)/);
+    const match = String(error.stack || "").match(/AMWEMARI-inline-app\\.js:(\\d+):(\\d+)/);
     const line = match ? Number(match[1]) : 0;
-    const excerpt = line ? source.split("\n").slice(Math.max(0, line - 4), line + 3).join("\n") : source.slice(0, 500);
-    throw new Error("AMWEMARI inline app syntax failure: " + (error.stack || error.message) + "\nSource near parser location:\n" + excerpt);
+    const excerpt = line ? source.split("\\n").slice(Math.max(0, line - 4), line + 3).join("\\n") : source.slice(0, 500);
+    throw new Error("AMWEMARI inline app syntax failure: " + (error.stack || error.message) + "\\nSource near parser location:\\n" + excerpt);
   }
+});
+
+test("production deployment is manual, main-only, and explicitly approved", async () => {
+  const workflow = await read(".github/workflows/deploy.yml");
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /confirmation:/);
+  assert.match(workflow, /required:\\s*true/);
+  assert.match(workflow, /github\\.ref == 'refs\\/heads\\/main'/);
+  assert.match(workflow, /inputs\\.confirmation == 'DEPLOY'/);
+  assert.match(workflow, /environment:\\s*production/);
+  assert.doesNotMatch(workflow, /(^|\\n)\\s*push:/, "production deploy must not run automatically on push");
 });
