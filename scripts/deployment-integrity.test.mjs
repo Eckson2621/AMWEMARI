@@ -17,6 +17,8 @@ test("AMWEMARI PWA manifest declares installable PNG and WebP icons", async () =
   const html = await read("index.html");
   assert.ok(html.includes('src="/supabase.js"') && html.includes('document.write('));
   assert.ok(html.includes('@supabase/supabase-js@2.119.0/dist/umd/supabase.js'));
+  assert.ok(html.includes('<\\/script>'), "document.write must emit a real closing script tag after JavaScript string parsing");
+  assert.ok(!html.includes('<\\\\/script>'), "fallback must not emit a literal backslash before the closing script tag");
   assert.ok(!html.includes("this.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js"), "fallback must finish loading before the following inline auth bootstrap executes");
   const deployWorkflow = await read(".github/workflows/deploy.yml");
   assert.match(deployWorkflow, /Vendor pinned Supabase browser SDK/);
