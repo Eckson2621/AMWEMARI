@@ -418,7 +418,7 @@ function updateConnectionStatus(){const el=document.getElementById('connectionSt
 window.addEventListener('online',()=>{updateConnectionStatus();syncPendingProducts().then(()=>syncPendingSales()).catch(console.error)});window.addEventListener('offline',updateConnectionStatus);updateConnectionStatus();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('Service worker:',e)))}
 </script>
-<script src="/supabase.js" onerror='this.onerror=null;document.write("<script src=\"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js\"><\\/script>")'></script>
+<script src="/supabase.js" onerror='this.onerror=null;document.write("<script src=\"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js\"><\/script>")'></script>
 <script>
 const SUPABASE_URL='https://eevexpjcyadcjjziwesb.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_oAByqcmvRE7fQY5PObAFLw_k5vMPf64';
