@@ -149,7 +149,7 @@
  if(!el)return;
  function paint(){
   const online=navigator.onLine;
-  el.textContent=online?"Intaneti inapatikana kwenye simu. AMWEMARI inaendelea kuthibitisha huduma.":"Hakuna muunganisho wa intaneti. Taarifa zako zilizohifadhiwa kwenye simu hazifutwi.";
+  el.textContent=online?"Intaneti inapatikana. AMWEMARI inaendelea kuthibitisha huduma.":"Hakuna muunganisho wa intaneti. Taarifa zako zilizohifadhiwa kwenye kifaa hiki hazifutwi.";
   el.classList.toggle("error",!online);
   el.classList.toggle("success",online);
  }
@@ -324,7 +324,7 @@
 <script>
 
 const LOCAL_DB_NAME='amwemari_offline_v1';
-function localDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('Hifadhi ya muda ya simu (IndexedDB) haipatikani. Fungua mfumo kwenye Chrome yenye ruhusa ya kuhifadhi data.'));return}const req=indexedDB.open(LOCAL_DB_NAME,3);req.onupgradeneeded=()=>{const d=req.result;for(const name of ['stores','products','pending_sales','pending_products'])if(!d.objectStoreNames.contains(name))d.createObjectStore(name,{keyPath:name==='stores'?'id':name==='products'?'id':name==='pending_sales'?'request_id':'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Imeshindwa kufungua hifadhi ya muda ya simu.'));req.onblocked=()=>reject(new Error('Hifadhi ya muda inatumika na ukurasa mwingine. Funga tab nyingine ya AMWEMARI kisha jaribu tena.'))})}
+function localDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('Hifadhi ya muda ya kifaa hiki (IndexedDB) haipatikani. Fungua mfumo kwenye Chrome yenye ruhusa ya kuhifadhi data.'));return}const req=indexedDB.open(LOCAL_DB_NAME,3);req.onupgradeneeded=()=>{const d=req.result;for(const name of ['stores','products','pending_sales','pending_products'])if(!d.objectStoreNames.contains(name))d.createObjectStore(name,{keyPath:name==='stores'?'id':name==='products'?'id':name==='pending_sales'?'request_id':'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Imeshindwa kufungua hifadhi ya muda ya simu.'));req.onblocked=()=>reject(new Error('Hifadhi ya muda inatumika na ukurasa mwingine. Funga tab nyingine ya AMWEMARI kisha jaribu tena.'))})}
 async function localPut(name,value){const d=await localDB();return new Promise((resolve,reject)=>{const t=d.transaction(name,'readwrite');t.objectStore(name).put(value);t.oncomplete=()=>{d.close();resolve()};t.onerror=()=>{d.close();reject(t.error)}})}
 window.localAll = async function(name){const d=await localDB();return new Promise((resolve,reject)=>{const t=d.transaction(name,'readonly'),r=t.objectStore(name).getAll();r.onsuccess=()=>{d.close();resolve(r.result||[])};r.onerror=()=>{d.close();reject(r.error)}})};
 // Backward-compatible alias for older cached scripts that call LocalAll.
@@ -414,7 +414,7 @@ if(retrySalesButton&&!retrySalesButton.dataset.amwBound){
  });
 }
 
-function updateConnectionStatus(){const el=document.getElementById('connectionStatus');if(!el)return;const online=navigator.onLine;el.textContent=online?'Intaneti inapatikana kwenye simu. AMWEMARI inaendelea kuthibitisha huduma.':'Hakuna muunganisho wa intaneti. Taarifa zako zilizohifadhiwa kwenye simu hazifutwi.';el.classList.toggle('error',!online);el.classList.toggle('success',online)}
+function updateConnectionStatus(){const el=document.getElementById('connectionStatus');if(!el)return;const online=navigator.onLine;el.textContent=online?'Intaneti inapatikana. AMWEMARI inaendelea kuthibitisha huduma.':'Hakuna muunganisho wa intaneti. Taarifa zako zilizohifadhiwa kwenye kifaa hiki hazifutwi.';el.classList.toggle('error',!online);el.classList.toggle('success',online)}
 window.addEventListener('online',()=>{updateConnectionStatus();syncPendingProducts().then(()=>syncPendingSales()).catch(console.error)});window.addEventListener('offline',updateConnectionStatus);updateConnectionStatus();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('Service worker:',e)))}
 </script>
@@ -1783,7 +1783,7 @@ $('productForm').addEventListener('submit',async e=>{
    const cached=(await window.localAll('products')).filter(p=>p.id!==payload.id);cached.push(localProduct);await localReplace('products',cached);
    products=cached.filter(p=>p.store_id===store.id&&p.is_active!==false);renderAll();form.reset();
    $('pUnitsPerPack').value='12';$('pPackName').value='katoni';$('pBaseUnit').value='chupa';$('pOpeningPacks').value='0';$('pPackCost').value='0';$('pWholesale').value='0';
-   const offlineSaved='Bidhaa imehifadhiwa KWENYE SIMU. Itatumwa Supabase intaneti ikirudi. Usisajili tena bidhaa hii.';productStatus(offlineSaved);message('appMsg',offlineSaved);
+   const offlineSaved='Bidhaa imehifadhiwa KWENYE KIFAA HIKI. Itatumwa Supabase intaneti ikirudi. Usisajili tena bidhaa hii.';productStatus(offlineSaved);message('appMsg',offlineSaved);
    await renderPendingProducts();return;
   }
   productStatus('Inahifadhi bidhaa na stock ya kuanzia kwa pamoja kwenye Supabase…');message('appMsg','Inahifadhi bidhaa na stock ya kuanzia kwa pamoja…');
@@ -1846,7 +1846,7 @@ $('productForm').addEventListener('submit',async e=>{
     const localProduct={...payload,quantity:openingQty,is_active:true};
     const cached=(await window.localAll('products')).filter(p=>p.id!==payload.id);cached.push(localProduct);await localReplace('products',cached);
     products=cached.filter(p=>p.store_id===store.id&&p.is_active!==false);renderAll();form.reset();
-    const queuedMsg='Muunganisho umekatika. Bidhaa imehifadhiwa KWENYE SIMU na itatumwa Supabase intaneti ikirudi. Usisajili tena bidhaa hii.';productStatus(queuedMsg);message('appMsg',queuedMsg);
+    const queuedMsg='Muunganisho umekatika. Bidhaa imehifadhiwa KWENYE KIFAA HIKI na itatumwa Supabase intaneti ikirudi. Usisajili tena bidhaa hii.';productStatus(queuedMsg);message('appMsg',queuedMsg);
     await renderPendingProducts();
    }catch(queueError){productStatus('Haikuwezekana kuhifadhi bidhaa kwenye simu: '+(queueError.message||queueError),true);message('appMsg','Haikuwezekana kuhifadhi bidhaa kwenye simu: '+(queueError.message||queueError),true)}
   }else{productStatus('Bidhaa haijahifadhiwa: '+detail,true);message('appMsg','Bidhaa haijahifadhiwa: '+detail,true)}
