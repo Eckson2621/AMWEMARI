@@ -1,27 +1,43 @@
-name: Automatic deployment policy check
+name: Production deployment approval policy check
 
 on:
   pull_request:
     branches: [main]
+    paths:
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/deployment-approval-policy-check.yml"
+      - "scripts/deployment-integrity.test.mjs"
 
 permissions:
   contents: read
 
 jobs:
-  verify-automatic-deployment:
+  verify-manual-production-gate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Verify automatic Cloudflare deployment
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run deployment and application integrity tests
+        run: node --test scripts/deployment-integrity.test.mjs
+      - name: Verify manual, main-only production deployment
         shell: bash
         run: |
+          set -euo pipefail
           DEPLOY_FILE=.github/workflows/deploy.yml
-          grep -q '^  push:' "$DEPLOY_FILE"
-          grep -q 'branches: \[main\]' "$DEPLOY_FILE"
-          grep -q 'wrangler@4 deploy --dry-run' "$DEPLOY_FILE"
-          grep -q 'wrangler@4 deploy' "$DEPLOY_FILE"
-          if grep -Eq 'confirm_production|inputs\.confirm_production|environment: production' "$DEPLOY_FILE"; then
-            echo "Manual production gate must not block automatic deployment."
+          test -s "$DEPLOY_FILE"
+          grep -Fq 'workflow_dispatch:' "$DEPLOY_FILE"
+          grep -Fq 'confirmation:' "$DEPLOY_FILE"
+          grep -Fq 'required: true' "$DEPLOY_FILE"
+          grep -Fq "if: github.ref == 'refs/heads/main' && inputs.confirmation == 'DEPLOY'" "$DEPLOY_FILE"
+          grep -Fq 'environment: production' "$DEPLOY_FILE"
+          grep -Fq 'wrangler@4 deploy --dry-run' "$DEPLOY_FILE"
+          grep -Fq 'wrangler@4 deploy' "$DEPLOY_FILE"
+          if grep -Eq '^[[:space:]]+push:' "$DEPLOY_FILE"; then
+            echo "::error::Production deployment must not run automatically on push."
             exit 1
           fi
+          echo "Production deployment is manual, main-only, and requires explicit DEPLOY confirmation."

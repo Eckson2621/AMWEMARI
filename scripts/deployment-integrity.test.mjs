@@ -75,3 +75,14 @@ test("main AMWEMARI auth and application script parses before deployment", async
     throw new Error("AMWEMARI inline app syntax failure: " + (error.stack || error.message) + "\nSource near parser location:\n" + excerpt);
   }
 });
+
+test("production deployment is manual, main-only, and explicitly approved", async () => {
+  const workflow = await read(".github/workflows/deploy.yml");
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /confirmation:/);
+  assert.match(workflow, /required:\s*true/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /inputs\.confirmation == 'DEPLOY'/);
+  assert.match(workflow, /environment:\s*production/);
+  assert.doesNotMatch(workflow, /(^|\n)\s*push:/, "production deploy must not run automatically on push");
+});
