@@ -85,6 +85,7 @@ test("AMWEMARI navigation stays visible for business users and Super Admin", asy
   assert.ok(html.includes('onclick="toggleAmwAdminWorkspace(true)"'));
   assert.ok(html.includes('onclick="openSuperAdminOwnStore()"'));
   assert.ok(html.includes("nav.classList.remove('hidden');nav.querySelectorAll('[data-page]')"));
+  assert.ok(html.includes("button.id==='staffNav'&&!isOwner"));
   assert.ok(html.includes("#workspace > nav.tabs{position:fixed"));
   assert.ok(html.includes("#workspace > nav.tabs{position:sticky"));
 });
