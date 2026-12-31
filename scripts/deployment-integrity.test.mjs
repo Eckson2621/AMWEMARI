@@ -77,3 +77,14 @@ test("main AMWEMARI auth and application script parses before deployment", async
     throw new Error("AMWEMARI inline app syntax failure: " + (error.stack || error.message) + "\nSource near parser location:\n" + excerpt);
   }
 });
+
+ 
+test("AMWEMARI navigation stays visible for business users and Super Admin", async () => {
+  const html = await read("index.html");
+  assert.match(html, /<nav class="tabs" aria-label="Menyu kuu ya AMWEMARI">/);
+  assert.match(html, /id="superAdminManageNav" class="hidden" onclick="toggleAmwAdminWorkspace\\(true\\)"/);
+  assert.match(html, /id="superAdminStoreNav" class="hidden" onclick="openSuperAdminOwnStore\\(\\)"/);
+  assert.match(html, /nav\\.classList\\.remove\\('hidden'\\);nav\\.querySelectorAll\\('\[data-page\]'\\)/);
+  assert.match(html, /#workspace > nav\\.tabs\\{position:fixed/);
+  assert.match(html, /@media\\(max-width:760px\\)\\{[\\s\\S]*?#workspace > nav\\.tabs\\{position:sticky/);
+});
