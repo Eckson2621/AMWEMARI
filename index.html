@@ -810,7 +810,7 @@ async function openSuperAdminOwnStore(){
   const businessDashboard=$('dashboard');
   [...businessDashboard.children].forEach(child=>child.classList.toggle('hidden',child.id==='superAdminPanel'));
   $('workspace').classList.remove('hidden');$('superAdminStoreReturn').classList.remove('hidden');
-  const nav=$('workspace').querySelector('nav.tabs');if(nav){nav.classList.remove('hidden');$('superAdminManageNav').classList.add('hidden');$('superAdminStoreNav').classList.add('hidden');}
+  const nav=$('workspace').querySelector('nav.tabs');if(nav){nav.classList.remove('hidden');nav.querySelectorAll('[data-page]').forEach(button=>button.classList.toggle('hidden',button.id==='staffNav'&&!isOwner));$('superAdminManageNav').classList.add('hidden');$('superAdminStoreNav').classList.add('hidden');}
   $('storeLabel').textContent=store.name;$('storeName').value=store.name;
   $('ownerPinBtn').classList.toggle('hidden',!isOwner);$('staffNav').classList.toggle('hidden',!isOwner);
   document.querySelectorAll('[data-page="purchases"],[data-page="expenses"],[data-page="reports"]').forEach(b=>b.classList.toggle('hidden',!isOwner));
