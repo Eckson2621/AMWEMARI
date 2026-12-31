@@ -79,12 +79,12 @@
 /* EAM PESA visual standard: responsive left navigation; presentation only */
 #appView > main.wrap{max-width:none;margin:0;padding:22px 26px 40px}
 #appView > header{position:sticky;top:0;z-index:30;background:#fff!important}
-#workspace > nav.tabs{position:fixed;z-index:25;left:0;top:76px;bottom:0;width:248px;margin:0;padding:22px 15px;display:flex;flex-direction:column;align-items:stretch;gap:7px;overflow-y:auto;background:#10251f;border-right:1px solid #244638;border-radius:0}
-#workspace > nav.tabs button{width:100%;min-height:44px;text-align:left;text-align:start;justify-content:flex-start;border-radius:10px;padding:11px 13px;background:transparent;color:#d9e9df;box-shadow:none}
+#workspace > nav.tabs{position:fixed;z-index:25;left:0;top:76px;bottom:0;width:260px;margin:0;padding:20px 15px 24px;display:flex;flex-direction:column;align-items:stretch;gap:8px;overflow-y:auto;background:#10251f;border-right:1px solid #244638;border-radius:0;box-shadow:8px 0 24px #06162912}
+#workspace > nav.tabs button{width:100%;min-height:46px;text-align:left;text-align:start;justify-content:flex-start;border-radius:10px;padding:11px 13px;background:transparent;color:#d9e9df;box-shadow:none;font-weight:650;letter-spacing:.01em}
 #workspace > nav.tabs button:hover,#workspace > nav.tabs button.active{background:#244738;color:#fff}
-#workspace > .page{margin-left:266px;min-width:0}
-#workspace > #superAdminPanel{margin-left:266px;min-width:0}
-#workspace > #superAdminStoreReturn{margin-left:266px}
+#workspace > .page{margin-left:278px;min-width:0}
+#workspace > #superAdminPanel{margin-left:278px;min-width:0}
+#workspace > #superAdminStoreReturn{margin-left:278px}
 #workspace > nav.tabs button:focus-visible{outline:3px solid #9bd7b2;outline-offset:2px}
 @media(max-width:760px){
  #appView > main.wrap{padding:14px 12px 28px}
@@ -171,7 +171,7 @@
   <section id="storeSetup" class="panel hidden"><h2>Sajili biashara yako</h2><p class="muted">Weka taarifa za biashara ili kuanza kurekodi mauzo.</p><form id="storeForm"><div class="field"><label>Jina la biashara</label><input id="storeName" required></div><div class="field"><label>Aina ya biashara</label><select id="storeType" required><option value="">Chagua aina ya biashara</option><option value="beverages">Vinywaji na bites</option><option value="grocery">Duka la vyakula</option><option value="retail">Rejareja</option><option value="clothing">Nguo na viatu</option><option value="electronics">Elektroniki</option><option value="hardware">Vifaa vya ujenzi (hardware)</option><option value="motorcycles">Pikipiki</option><option value="cars">Magari</option><option value="restaurant">Mgahawa / chakula</option><option value="pharmacy">Duka la dawa</option><option value="auto_parts">Vipuri vya magari</option><option value="salon">Saluni / urembo</option><option value="furniture">Samani</option><option value="stationery">Stationery</option><option value="agriculture">Kilimo</option><option value="livestock">Mifugo</option><option value="construction">Ujenzi / miradi</option><option value="services">Huduma za kitaalamu</option><option value="other">Biashara nyingine</option></select></div><div class="field"><label>Namba ya simu</label><input id="storePhone"></div><div class="field"><label>Mahali biashara ilipo</label><input id="storeAddress"></div><button type="submit">Hifadhi biashara</button></form></section>
   <div id="workspace" class="hidden">
     <div id="superAdminStoreReturn" class="notice hidden"><div class="row"><strong>DUKA LANGU · EAM VENTURES LTD</strong><button type="button" class="secondary" onclick="returnToSuperAdmin()">← Rudi Super Admin</button></div></div>
-   <nav class="tabs"><button type="button" class="active" data-page="dashboard">Muhtasari</button><button type="button" data-page="products">Bidhaa</button><button type="button" data-page="purchases">Nunua stock</button><button type="button" data-page="sales">Rekodi mauzo</button><button type="button" data-page="debts">Madeni</button><button type="button" data-page="expenses">Matumizi</button><button type="button" data-page="reports">Ripoti</button><button type="button" data-page="staff" id="staffNav" class="hidden">Wafanyakazi</button></nav>
+   <nav class="tabs" aria-label="Menyu kuu ya AMWEMARI"><button type="button" class="active" data-page="dashboard">Muhtasari</button><button type="button" data-page="products">Bidhaa</button><button type="button" data-page="purchases">Nunua stock</button><button type="button" data-page="sales">Rekodi mauzo</button><button type="button" data-page="debts">Madeni</button><button type="button" data-page="expenses">Matumizi</button><button type="button" data-page="reports">Ripoti</button><button type="button" data-page="staff" id="staffNav" class="hidden">Wafanyakazi</button><button type="button" id="superAdminManageNav" class="hidden" onclick="toggleAmwAdminWorkspace(true)">Usimamizi wa mfumo</button><button type="button" id="superAdminStoreNav" class="hidden" onclick="openSuperAdminOwnStore()">Duka Langu</button></nav>
    <section id="dashboard" class="page">
    <div id="dashboardSubscription" class="panel section">
     <h2>Subscription ya AMWEMARI</h2><div class="muted small">Mwezi mmoja: TSh 5,000</div>
@@ -741,7 +741,7 @@ async function loadStore(){
   store=null;
   $('storeSetup').classList.add('hidden');
   $('workspace').classList.remove('hidden');
-  const nav=$('workspace').querySelector('nav.tabs');if(nav)nav.classList.add('hidden');
+  const nav=$('workspace').querySelector('nav.tabs');if(nav){nav.classList.remove('hidden');nav.querySelectorAll('[data-page]').forEach(button=>button.classList.toggle('hidden',button.dataset.page!=='dashboard'));$('superAdminManageNav').classList.remove('hidden');$('superAdminStoreNav').classList.remove('hidden');}
   document.querySelectorAll('#workspace .page').forEach(page=>page.classList.toggle('hidden',page.id!=='dashboard'));
   const dashboard=$('dashboard');
   [...dashboard.children].forEach(child=>{
@@ -810,7 +810,7 @@ async function openSuperAdminOwnStore(){
   const businessDashboard=$('dashboard');
   [...businessDashboard.children].forEach(child=>child.classList.toggle('hidden',child.id==='superAdminPanel'));
   $('workspace').classList.remove('hidden');$('superAdminStoreReturn').classList.remove('hidden');
-  const nav=$('workspace').querySelector('nav.tabs');if(nav)nav.classList.remove('hidden');
+  const nav=$('workspace').querySelector('nav.tabs');if(nav){nav.classList.remove('hidden');nav.querySelectorAll('[data-page]').forEach(button=>button.classList.toggle('hidden',button.id==='staffNav'&&!isOwner));$('superAdminManageNav').classList.add('hidden');$('superAdminStoreNav').classList.add('hidden');}
   $('storeLabel').textContent=store.name;$('storeName').value=store.name;
   $('ownerPinBtn').classList.toggle('hidden',!isOwner);$('staffNav').classList.toggle('hidden',!isOwner);
   document.querySelectorAll('[data-page="purchases"],[data-page="expenses"],[data-page="reports"]').forEach(b=>b.classList.toggle('hidden',!isOwner));
@@ -824,14 +824,14 @@ async function openSuperAdminOwnStore(){
 function returnToSuperAdmin(){
  store=null;
  $('superAdminStoreReturn').classList.add('hidden');
- $('workspace').classList.add('hidden');
+ $('workspace').classList.remove('hidden');
  $('superAdminPanel').classList.remove('hidden');
  $('adminHomeDashboard').classList.remove('hidden');
  $('adminBusinessWorkspace').classList.add('hidden');
  const businessDashboard=$('dashboard');
  [...businessDashboard.children].forEach(child=>child.classList.toggle('hidden',child.id!=='superAdminPanel'));
  document.querySelectorAll('#workspace .page').forEach(page=>page.classList.toggle('hidden',page.id!=='dashboard'));
- const nav=$('workspace').querySelector('nav.tabs');if(nav)nav.classList.add('hidden');
+ const nav=$('workspace').querySelector('nav.tabs');if(nav){nav.classList.remove('hidden');nav.querySelectorAll('[data-page]').forEach(button=>button.classList.toggle('hidden',button.dataset.page!=='dashboard'));$('superAdminManageNav').classList.remove('hidden');$('superAdminStoreNav').classList.remove('hidden');nav.querySelectorAll('button').forEach(button=>button.classList.toggle('active',button.dataset.page==='dashboard'));}
  $('storeLabel').textContent='Super Admin · Platform Control';
  loadAdminPanel().catch(error=>console.warn('Admin refresh:',error));
 }
@@ -840,6 +840,8 @@ function toggleAmwAdminWorkspace(show){
  if(!home||!workspace)return;
  home.classList.toggle('hidden',!!show);
  workspace.classList.toggle('hidden',!show);
+ const nav=$('workspace')?.querySelector('nav.tabs');
+ if(nav)nav.querySelectorAll('button').forEach(button=>button.classList.toggle('active',show?button.id==='superAdminManageNav':button.dataset.page==='dashboard'));
  if(show)loadAdminPanel().catch(error=>console.warn('Admin workspace refresh:',error));
 }
 
