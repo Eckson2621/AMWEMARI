@@ -17,6 +17,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run deployment and application integrity tests
+        run: node --test scripts/deployment-integrity.test.mjs
       - name: Verify manual, main-only production deployment
         shell: bash
         run: |
