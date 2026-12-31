@@ -824,7 +824,7 @@ async function openSuperAdminOwnStore(){
 function returnToSuperAdmin(){
  store=null;
  $('superAdminStoreReturn').classList.add('hidden');
- $('workspace').classList.add('hidden');
+ $('workspace').classList.remove('hidden');
  $('superAdminPanel').classList.remove('hidden');
  $('adminHomeDashboard').classList.remove('hidden');
  $('adminBusinessWorkspace').classList.add('hidden');
